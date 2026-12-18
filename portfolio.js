@@ -94,7 +94,7 @@ function visibleProjects(index = currentPage) {
 }
 
 function turnTarget(direction) { return currentPage + direction * pageCount(); }
-function closesBook(direction) {
+function isPastBookEnd(direction) {
   const target = turnTarget(direction);
   return target < 0 || target >= bookPages().length;
 }
@@ -155,7 +155,13 @@ function makePage(project, side, decoration = false) {
       button.dataset.pageTurn = direction;
       const action = direction > 0 ? "Next" : "Previous";
       const unit = narrow.matches ? "page" : "spread";
-      button.setAttribute("aria-label", closesBook(direction) ? "Close book" : `${action} ${unit}`);
+      const pastEnd = isPastBookEnd(direction);
+      button.setAttribute("aria-label", !currentProject && pastEnd ? "Close book" : `${action} ${unit}`);
+      if (currentProject && pastEnd) {
+        // Keep the touch surface available for swipes in the other direction.
+        button.setAttribute("aria-disabled", "true");
+        button.tabIndex = -1;
+      }
       page.insertBefore(button, page.querySelector(".page-caption"));
     }
   }
@@ -250,7 +256,7 @@ function putFace(leaf, page, side) {
 
 function focusPage(project = null) {
   const selector = project ? `[href="${caseHash(project)}"]` : ".case-link";
-  (pages.querySelector(selector) || pages.querySelector(".case-link, .page-turn-zone"))?.focus({ preventScroll: true });
+  (pages.querySelector(selector) || pages.querySelector('.case-link, .page-turn-zone:not([aria-disabled="true"])'))?.focus({ preventScroll: true });
 }
 
 function makeCoverLeaf(index, action) {
@@ -284,10 +290,6 @@ function openSpread(index, onOpen) {
 
 function closeBook() {
   if (!showingBook || motion || drag) return;
-  if (currentProject) {
-    closeProject();
-    return;
-  }
   const leaf = makeCoverLeaf(currentPage, "closing");
   runMotion(leaf, narrow.matches ? -90 : -180, 0, 640, () => {
     history.replaceState({}, "", "#work");
@@ -297,7 +299,7 @@ function closeBook() {
 
 function prepareTurn(direction) {
   if (!showingBook || motion || drag) return null;
-  if (closesBook(direction)) return null;
+  if (isPastBookEnd(direction)) return null;
   const target = turnTarget(direction);
 
   const singlePage = narrow.matches;
@@ -331,7 +333,9 @@ function completeTurn(target, restoreFocus) {
 
 function restorePageFocus(previousFocus) {
   if (typeof previousFocus === "string") {
-    pages.querySelector(`[data-page-turn="${previousFocus}"]`)?.focus({ preventScroll: true });
+    const button = pages.querySelector(`[data-page-turn="${previousFocus}"]:not([aria-disabled="true"])`);
+    if (button) button.focus({ preventScroll: true });
+    else focusPage();
   } else if (previousFocus) {
     focusPage();
   }
@@ -339,8 +343,8 @@ function restorePageFocus(previousFocus) {
 
 async function turn(direction) {
   if (readerReveal) return;
-  if (closesBook(direction)) {
-    closeBook();
+  if (isPastBookEnd(direction)) {
+    if (!currentProject) closeBook();
     return;
   }
   const turnData = prepareTurn(direction);
@@ -378,6 +382,7 @@ function setView(view) {
 }
 
 function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = false } = {}) {
+  cancelIndexSnap();
   finishMotion();
   if (!keepIndexEntry) {
     indexEntry?.cancel();
@@ -560,7 +565,7 @@ window.addEventListener("pointermove", event => {
     if (Math.hypot(event.clientX - swipe.x, event.clientY - swipe.y) >= 10) swipe.moved = true;
     const direction = swipeDirection(event, swipe, 10);
     if (!direction || (!swipe.singlePage && direction !== swipe.direction) ||
-        reduceMotion.matches || closesBook(direction)) return;
+        reduceMotion.matches || isPastBookEnd(direction)) return;
     startDrag(direction, swipe, binder.getBoundingClientRect());
     if (!drag) return;
     swipe = null;
@@ -647,11 +652,4 @@ function showInfo(panel) {
 
 document.querySelectorAll("[data-panel]").forEach(button => {
   button.addEventListener("click", () => showInfo(button.dataset.panel));
-});
-
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && (currentProject || readerReveal) && !infoDialog.open) {
-    event.preventDefault();
-    closeProject();
-  }
 });

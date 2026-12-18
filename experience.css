@@ -35,6 +35,16 @@ body:not([data-view="book"]) {
   color: var(--ivory);
   font: 200 1rem/1.0625 var(--results);
 }
+/* Keep the portfolio's film grain steady through scroll and page turns. */
+body::after {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: url("./editorial-grain.png") repeat;
+  opacity: .56;
+}
 .site-header {
   position: fixed;
   z-index: 5;
@@ -332,6 +342,7 @@ body[data-view="reader"] { overflow: hidden; }
 }
 .portfolio.is-reader.reader-resizing { position: fixed; inset: 0; z-index: 12; }
 .reader-resizing .reader-bar { visibility: hidden; }
+.is-reader .page-turn-zone[aria-disabled="true"] { cursor: default; }
 .is-reader .book-stage {
   --page-height: 100dvh;
   --reader-page-width: 50vw;
@@ -428,7 +439,7 @@ body[data-view="reader"] { overflow: hidden; }
   .index-view { --cover-height: clamp(160px, 31dvh, 300px); row-gap: 22px; padding-top: calc(var(--rail) + 57px); }
   .index-heading { grid-column: 1 / -1; position: static; transform: none; }
   .index-heading h1 { font-size: clamp(2.8rem, 12vw, 4rem); }
-  .index-list { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0 0 calc(var(--rail) + 12px); }
+  .index-list { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0 0 max(calc(var(--rail) + 12px), calc(50dvh - var(--cover-height) / 2)); }
   .index-item:nth-child(n) { width: 100%; }
   .index-preview { display: none; }
   body[data-view="index"] .site-header { background: var(--ink); box-shadow: 0 -12px var(--ink); }

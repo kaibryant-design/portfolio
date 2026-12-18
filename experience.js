@@ -3,6 +3,11 @@ const indexProjectLink = document.querySelector("#index-project-link");
 const deskBook = home.querySelector(".desk-book");
 let activeIndex = -1;
 let indexFrame = 0;
+let snapTimer = 0;
+let snapFrame = 0;
+let snapArmed = false;
+let indexScrolled = false;
+let indexTouching = false;
 
 for (const [number, project] of projects.entries()) {
   const item = document.createElement("li");
@@ -41,19 +46,70 @@ function showIndexProject(position) {
   indexProjectLink.setAttribute("aria-label", `Read Full Story: ${project.title}`);
 }
 
-function previewCenteredProject() {
+function nearestIndexCover() {
   const focalLine = innerHeight / 2;
   let nearest = 0;
-  let smallest = Infinity;
+  let offset = Infinity;
   [...indexList.children].forEach((item, position) => {
     const box = item.querySelector("img").getBoundingClientRect();
-    const distance = Math.abs(box.top + box.height / 2 - focalLine);
-    if (distance < smallest) {
+    const distance = box.top + box.height / 2 - focalLine;
+    if (Math.abs(distance) < Math.abs(offset)) {
       nearest = position;
-      smallest = distance;
+      offset = distance;
     }
   });
-  showIndexProject(nearest);
+  return { nearest, offset };
+}
+
+function previewCenteredProject() {
+  showIndexProject(nearestIndexCover().nearest);
+}
+
+function canSnapIndex() {
+  return document.body.dataset.view === "index" && !indexView.inert && !infoDialog.open;
+}
+
+function cancelIndexSnap() {
+  clearTimeout(snapTimer);
+  cancelAnimationFrame(snapFrame);
+  snapArmed = indexScrolled = false;
+}
+
+function armIndexSnap() {
+  cancelIndexSnap();
+  snapArmed = canSnapIndex();
+}
+
+function scheduleIndexSnap() {
+  clearTimeout(snapTimer);
+  if (indexTouching || !snapArmed || !indexScrolled || !canSnapIndex()) return;
+  snapTimer = setTimeout(() => {
+    if (!canSnapIndex()) return;
+    snapArmed = false;
+
+    const { offset } = nearestIndexCover();
+    const scroller = document.scrollingElement;
+    const from = scroller.scrollTop;
+    const limit = scroller.scrollHeight - scroller.clientHeight;
+    const to = Math.max(0, Math.min(limit, from + offset));
+    const distance = to - from;
+    if (Math.abs(distance) < 1) return;
+    if (reduceMotion.matches) {
+      window.scrollTo({ top: to, behavior: "instant" });
+      return;
+    }
+
+    const start = performance.now();
+    const duration = Math.min(490, 300 + Math.abs(distance) * .8);
+    function settle(time) {
+      if (!canSnapIndex()) return;
+      const progress = Math.max(0, Math.min(1, (time - start) / duration));
+      const ease = 1 - (1 - progress) ** 4;
+      window.scrollTo({ top: from + distance * ease, behavior: "instant" });
+      if (progress < 1) snapFrame = requestAnimationFrame(settle);
+    }
+    snapFrame = requestAnimationFrame(settle);
+  }, 150);
 }
 
 function syncIndexToScroll() {
@@ -68,7 +124,31 @@ indexList.addEventListener("focusin", event => {
   const position = projects.findIndex(project => project.id === event.target.dataset.indexProject);
   if (position >= 0) showIndexProject(position);
 });
-window.addEventListener("scroll", syncIndexToScroll, { passive: true });
+window.addEventListener("scroll", () => {
+  syncIndexToScroll();
+  if (snapArmed) {
+    indexScrolled = true;
+    scheduleIndexSnap();
+  }
+}, { passive: true });
+window.addEventListener("wheel", armIndexSnap, { passive: true });
+window.addEventListener("pointerdown", event => {
+  if (event.pointerType === "mouse") armIndexSnap();
+}, { passive: true });
+window.addEventListener("touchstart", () => {
+  indexTouching = true;
+  armIndexSnap();
+}, { passive: true });
+for (const event of ["touchend", "touchcancel"]) {
+  window.addEventListener(event, touch => {
+    indexTouching = touch.touches.length > 0;
+    if (!indexTouching) scheduleIndexSnap();
+  }, { passive: true });
+}
+window.addEventListener("keydown", event => {
+  if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) armIndexSnap();
+  else if (event.key === "Tab") cancelIndexSnap();
+});
 window.addEventListener("resize", () => {
   if (indexEntry) renderRoute();
   syncIndexToScroll();
@@ -92,6 +172,7 @@ function measureDeskBook(returning) {
 }
 
 async function transitionProjectIndex(returning) {
+  cancelIndexSnap();
   if (reduceMotion.matches || typeof deskBook.animate !== "function") {
     renderRoute();
     return;
@@ -284,27 +365,36 @@ async function animateReaderResize(resize, thumb, opening) {
   const travel = { duration: 435, easing: "cubic-bezier(.34,.10,.2,1)" };
   const expand = { duration: 650, easing: "cubic-bezier(.28,.04,.22,1)" };
   const pause = 145;
+  const duration = travel.duration + pause + expand.duration;
+  const first = opening ? travel : expand;
+  const last = opening ? expand : travel;
+  // A single timeline carries the cover through the dwell, even when mobile painting pauses between frames.
+  const frames = [
+    { ...(opening ? indexFrame : spread), offset: 0, easing: first.easing },
+    { ...card, offset: first.duration / duration },
+    { ...card, offset: (first.duration + pause) / duration, easing: last.easing },
+    { ...(opening ? spread : indexFrame), offset: 1 }
+  ];
+  const shade = opening
+    ? [{ opacity: 0 }, { opacity: 1 }]
+    : [{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0 }];
+  const shadeTiming = opening
+    ? { ...travel, duration: 350 }
+    : { ...travel, delay: expand.duration + pause };
 
+  let deadline;
   try {
-    if (opening) {
-      await Promise.all([
-        resize.animate(binder, [indexFrame, card], { ...travel, endDelay: pause }),
-        resize.animate(resize.curtain, [{ opacity: 0 }, { opacity: 1 }], { ...travel, duration: 350 })
-      ]);
-      if (readerReveal !== resize) return;
-      await resize.animate(binder, [card, spread], expand);
-    } else {
-      await resize.animate(binder, [spread, card], { ...expand, endDelay: pause });
-      if (readerReveal !== resize) return;
-      await Promise.all([
-        resize.animate(binder, [card, indexFrame], travel),
-        resize.animate(resize.curtain, [
-          { opacity: 1, offset: 0 }, { opacity: 1, offset: .2 }, { opacity: 0, offset: 1 }
-        ], travel)
-      ]);
-    }
+    await Promise.race([
+      Promise.all([
+        resize.animate(binder, frames, { duration }),
+        resize.animate(resize.curtain, shade, shadeTiming)
+      ]),
+      new Promise(resolve => { deadline = setTimeout(resolve, duration + 180); })
+    ]);
   } catch (error) {
     if (readerReveal === resize && error.name !== "AbortError") console.warn("Could not resize the reader.", error);
+  } finally {
+    clearTimeout(deadline);
   }
   if (readerReveal === resize) renderRoute();
 }
