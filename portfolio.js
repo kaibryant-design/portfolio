@@ -1,0 +1,657 @@
+const projects = [
+  {
+    id: "portrait", title: "Portrait Study", image: "jacometto.webp", position: "50% 38%",
+    alt: "Renaissance portrait of a woman in a white head covering",
+    summary: "A study in how an intimate crop and a restrained palette can shape a first impression. The pale fabric, distant landscape and space in front of the subject’s gaze give the portrait its quiet tension.",
+    note: "The profile, pale head covering and distant landscape each hold a different amount of space. Cropping closer makes the face immediate; pulling back gives the gaze somewhere to go.",
+    credit: "Jacometto Veneziano, Portrait of a Woman, Possibly a Nun of San Secondo · The Metropolitan Museum of Art",
+    source: "https://unsplash.com/photos/K_68nQgo3tk"
+  },
+  {
+    id: "colour", title: "Study in Ochre", image: "botticelli.webp", position: "50% 34%",
+    alt: "Botticelli painting of the Virgin and Child with an angel",
+    summary: "An exploration of warm colour, repetition and the way a small detail can hold an image together. Ochre appears first in the folds of the clothes and again in the architecture, quietly connecting the figures to their setting.",
+    note: "The ochre details recur across the figures and the architecture. Keeping those small accents in view makes the colour feel deliberate, even when the crop changes.",
+    credit: "Sandro Botticelli, Virgin and Child with an Angel · Art Institute of Chicago",
+    source: "https://unsplash.com/photos/cUPm85UlgtM"
+  },
+  {
+    id: "interior", title: "Interior Study", image: "barocci.webp", position: "48% 35%",
+    alt: "Barocci’s Annunciation in a softly lit interior",
+    summary: "A study in using light and negative space to guide the eye through a layered composition. The crop lets the dark room take up space so that the movement between the figures can emerge gradually.",
+    note: "The light falls across the figures unevenly. Leaving some of the dark room in the crop keeps that contrast visible and gives the eye time to move through the scene.",
+    credit: "Federico Barocci, The Annunciation · Europeana and the National Gallery of Denmark",
+    source: "https://unsplash.com/photos/WEV7wiaZ3m4"
+  },
+  {
+    id: "coast", title: "Coastal Study", image: "monet.webp", position: "49% 45%",
+    alt: "A windswept cliff overlooking the sea in a painting by Claude Monet",
+    summary: "An exploration of atmosphere and movement through broad shapes, texture and a softened horizon. The shape of the cliff holds the frame while loose brushwork carries the eye out across the water.",
+    note: "The cliff edge gives the composition a firm shape, while the brushwork makes the water feel mobile. An off-centre crop keeps both qualities in view.",
+    credit: "Claude Monet, Cliff Walk at Pourville · Art Institute of Chicago",
+    source: "https://unsplash.com/photos/fja2UYOT6jg"
+  }
+];
+
+const binder = document.querySelector("#binder");
+const pages = document.querySelector("#pages");
+const sheetLayer = document.querySelector("#sheet-layer");
+const cover = document.querySelector("#open-binder");
+const work = document.querySelector("#work");
+const home = document.querySelector("#home");
+const indexView = document.querySelector("#project-index");
+const header = document.querySelector(".site-header");
+const homeLink = header.querySelector(".wordmark");
+const projectsLink = header.querySelector('.navigation a[href="#index"]');
+const readerBar = document.querySelector("#reader-bar");
+const returnLink = document.querySelector("#reader-back");
+const readerTitle = document.querySelector("#reader-title");
+const announcement = document.querySelector("#book-announcement");
+const infoDialog = document.querySelector("#info-dialog");
+const infoTitle = document.querySelector("#info-title");
+const infoContent = document.querySelector("#info-content");
+const pageTemplate = document.querySelector("#project-page-template");
+const narrow = matchMedia("(max-width: 660px)");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+let currentPage = 0;
+let showingBook = false;
+let currentProject = null;
+let readerSheets = [];
+let readerReveal = null;
+let indexEntry = null;
+let motion = null;
+let drag = null;
+let swipe = null;
+let curl = null;
+let suppressPageClick = false;
+
+function pageCount() { return narrow.matches ? 1 : 2; }
+function bookPages() { return currentProject ? readerSheets : projects; }
+
+function startOfSpread(index) {
+  return Math.floor(Math.max(0, Math.min(bookPages().length - 1, index)) / pageCount()) * pageCount();
+}
+
+function workHash(index) { return `#work/${index + 1}`; }
+function caseHash(project) { return `#project/${project.id}`; }
+function readerHash(project, index) { return caseHash(project) + (index ? `/${index + 1}` : ""); }
+
+function makeReaderSheets(project) {
+  const [x] = project.position.split(" ");
+  return [
+    { ...project, kind: "art" },
+    { kind: "editorial", title: project.title, copy: project.summary,
+      detailImage: project.image, detailPosition: `${x} 66%`, readStory: true },
+    { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true },
+    { kind: "editorial", title: "What stands out", copy: project.note,
+      detailImage: project.image, detailPosition: project.position }
+  ];
+}
+
+function visibleProjects(index = currentPage) {
+  return bookPages().slice(index, index + pageCount());
+}
+
+function turnTarget(direction) { return currentPage + direction * pageCount(); }
+function closesBook(direction) {
+  const target = turnTarget(direction);
+  return target < 0 || target >= bookPages().length;
+}
+
+function makePage(project, side, decoration = false) {
+  const page = pageTemplate.content.firstElementChild.cloneNode(true);
+  const image = page.querySelector("img");
+  const caption = page.querySelector(".page-caption");
+  if (project.image) {
+    image.src = `./${project.image}`;
+    image.style.objectPosition = project.position;
+    image.alt = currentProject ? project.alt : "";
+    if (project.zoom) image.classList.add("detail-crop");
+  } else {
+    image.remove();
+  }
+  page.dataset.side = side;
+  caption.querySelector("h2").textContent = project.title;
+  const link = page.querySelector("a");
+  if (project.kind === "editorial") {
+    page.classList.add("reader-editorial");
+    const copy = document.createElement("p");
+    copy.className = "editorial-copy";
+    copy.textContent = project.copy;
+    link.replaceWith(copy);
+    if (project.readStory) {
+      const read = document.createElement("button");
+      read.type = "button";
+      read.className = "case-link";
+      read.dataset.pageTurn = "1";
+      read.textContent = "Read Full Story";
+      if (decoration) read.tabIndex = -1;
+      caption.append(read);
+    }
+    const detail = document.createElement("img");
+    detail.className = "editorial-image";
+    detail.src = `./${project.detailImage}`;
+    detail.style.objectPosition = project.detailPosition;
+    detail.alt = "";
+    detail.draggable = false;
+    page.append(detail);
+  } else if (project.kind === "art") {
+    page.classList.add("reader-art");
+    caption.classList.add("visually-hidden");
+    link.remove();
+  } else {
+    link.href = caseHash(project);
+    link.setAttribute("aria-label", `View case study: ${project.title}`);
+  }
+  if (decoration) {
+    if (caption.contains(link)) link.tabIndex = -1;
+  } else {
+    const directions = narrow.matches ? [-1, 1] : [side === "left" ? -1 : 1];
+    for (const direction of directions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "page-turn-zone";
+      button.dataset.pageTurn = direction;
+      const action = direction > 0 ? "Next" : "Previous";
+      const unit = narrow.matches ? "page" : "spread";
+      button.setAttribute("aria-label", closesBook(direction) ? "Close book" : `${action} ${unit}`);
+      page.insertBefore(button, page.querySelector(".page-caption"));
+    }
+  }
+  return page;
+}
+
+function renderPages(index = currentPage) {
+  pages.replaceChildren(...visibleProjects(index).map((project, offset) =>
+    makePage(project, narrow.matches || offset ? "right" : "left")));
+}
+
+function announceSpread() {
+  const number = Math.floor(currentPage / pageCount()) + 1;
+  const total = Math.ceil(bookPages().length / pageCount());
+  const label = narrow.matches ? "Page" : "Spread";
+  announcement.textContent = `${label} ${number} of ${total}. ${visibleProjects().map(project => project.title).join(", ")}.`;
+  document.querySelector("#reader-position").textContent = `${number} / ${total}`;
+}
+
+function finishMotion() {
+  if (motion) {
+    const pending = motion;
+    motion = null;
+    pending.cancel?.();
+  }
+  drag = null;
+  swipe = null;
+  curl?.destroy();
+  curl = null;
+  binder.removeAttribute("data-busy");
+  binder.removeAttribute("data-cover-motion");
+  sheetLayer.replaceChildren();
+  pages.inert = false;
+}
+
+function setBookState(open, index, announce = false) {
+  showingBook = open;
+  currentPage = startOfSpread(index);
+  binder.dataset.open = open;
+  cover.hidden = open;
+  pages.hidden = !open;
+  if (open) renderPages();
+  if (open && announce) announceSpread();
+  if (!open) announcement.textContent = "";
+}
+
+function turnFrame(angle, offset) {
+  return {
+    offset,
+    transform: `rotateY(${angle}deg)`,
+    "--turn-shade": Math.abs(Math.sin(angle * Math.PI / 180))
+  };
+}
+
+function runMotion(leaf, from, to, duration, done, { coverMovement } = {}) {
+  if (reduceMotion.matches || typeof leaf.animate !== "function") {
+    done();
+    return;
+  }
+  const frames = [0, .25, .5, .75, 1].map(offset => turnFrame(from + (to - from) * offset, offset));
+  const closing = coverMovement === "closing";
+  const timing = { duration, fill: "both", easing: "cubic-bezier(.35,.04,.18,1)" };
+  const animation = leaf.animate(frames, timing);
+  const layout = ["translateX(-25%)", "translateX(0)"].map(transform => ({ transform }));
+  const shift = coverMovement && !narrow.matches ?
+    binder.animate(closing ? [...layout].reverse() : layout, timing) : null;
+  const handle = { cancel() { animation.cancel(); shift?.cancel(); } };
+  motion = handle;
+  Promise.all([animation.finished, shift?.finished]).then(() => {
+    if (motion === handle) done();
+  }).catch(error => {
+    if (error.name !== "AbortError") throw error;
+  });
+}
+
+function bookLeaf(direction) {
+  const leaf = document.createElement("div");
+  leaf.className = "turning-sheet page-position";
+  leaf.dataset.side = direction === 1 ? "right" : "left";
+  sheetLayer.replaceChildren(leaf);
+  binder.dataset.busy = "";
+  pages.inert = true;
+  return leaf;
+}
+
+function putFace(leaf, page, side) {
+  const face = document.createElement("div");
+  face.className = `sheet-face sheet-face--${side}`;
+  face.append(page);
+  leaf.append(face);
+}
+
+function focusPage(project = null) {
+  const selector = project ? `[href="${caseHash(project)}"]` : ".case-link";
+  (pages.querySelector(selector) || pages.querySelector(".case-link, .page-turn-zone"))?.focus({ preventScroll: true });
+}
+
+function makeCoverLeaf(index, action) {
+  const leaf = bookLeaf(1);
+  binder.dataset.coverMotion = action;
+  leaf.classList.add("cover-leaf");
+  const coverFace = document.createElement("div");
+  coverFace.className = "binder-cover";
+  coverFace.append(...[...cover.children].map(child => child.cloneNode(true)));
+  putFace(leaf, coverFace, "front");
+  if (!narrow.matches) {
+    putFace(leaf, makePage(bookPages()[index], "left", true), "back");
+  }
+  return leaf;
+}
+
+function openBook() {
+  if (showingBook || motion) return;
+  history.replaceState({}, "", workHash(0));
+  openSpread(0, () => focusPage());
+}
+
+function openSpread(index, onOpen) {
+  setBookState(true, index, true);
+  const leaf = makeCoverLeaf(currentPage, "opening");
+  runMotion(leaf, 0, narrow.matches ? -90 : -180, 700, () => {
+    finishMotion();
+    onOpen();
+  }, { coverMovement: "opening" });
+}
+
+function closeBook() {
+  if (!showingBook || motion || drag) return;
+  if (currentProject) {
+    closeProject();
+    return;
+  }
+  const leaf = makeCoverLeaf(currentPage, "closing");
+  runMotion(leaf, narrow.matches ? -90 : -180, 0, 640, () => {
+    history.replaceState({}, "", "#work");
+    renderRoute();
+  }, { coverMovement: "closing" });
+}
+
+function prepareTurn(direction) {
+  if (!showingBook || motion || drag) return null;
+  if (closesBook(direction)) return null;
+  const target = turnTarget(direction);
+
+  const singlePage = narrow.matches;
+  const returning = singlePage && direction < 0;
+  const focusedPage = pages.contains(document.activeElement) ? document.activeElement : null;
+  const restoreFocus = focusedPage?.dataset.pageTurn ?? Boolean(focusedPage);
+  const leaf = bookLeaf(singlePage ? 1 : direction);
+  const movingSide = singlePage || direction > 0 ? "right" : "left";
+  const movingOffset = !singlePage && direction > 0 ? 1 : 0;
+  const movingProject = returning ? target : currentPage + movingOffset;
+  const end = singlePage ? -90 : -180 * direction;
+  putFace(leaf, makePage(bookPages()[movingProject], movingSide, true), "front");
+  if (!singlePage) {
+    const otherOffset = 1 - movingOffset;
+    putFace(leaf, makePage(bookPages()[target + otherOffset], movingOffset ? "left" : "right", true), "back");
+  }
+  // On a single page, going back lays the incoming sheet over the current one.
+  if (returning) leaf.style.transform = `rotateY(${end}deg)`;
+  else pages.children[movingOffset].replaceWith(makePage(bookPages()[target + movingOffset], movingSide));
+  return { target, leaf, restoreFocus, end, returning };
+}
+
+function completeTurn(target, restoreFocus) {
+  finishMotion();
+  currentPage = target;
+  history.replaceState(history.state, "", currentProject ? readerHash(currentProject, target) : workHash(target));
+  renderPages();
+  announceSpread();
+  restorePageFocus(restoreFocus);
+}
+
+function restorePageFocus(previousFocus) {
+  if (typeof previousFocus === "string") {
+    pages.querySelector(`[data-page-turn="${previousFocus}"]`)?.focus({ preventScroll: true });
+  } else if (previousFocus) {
+    focusPage();
+  }
+}
+
+async function turn(direction) {
+  if (readerReveal) return;
+  if (closesBook(direction)) {
+    closeBook();
+    return;
+  }
+  const turnData = prepareTurn(direction);
+  if (!turnData) return;
+  const done = () => completeTurn(turnData.target, turnData.restoreFocus);
+  if (reduceMotion.matches) {
+    done();
+    return;
+  }
+
+  const pending = {};
+  motion = pending;
+  const images = [...turnData.leaf.querySelectorAll("img")];
+  await Promise.allSettled(images.map(image => image.decode()));
+  if (motion !== pending) return;
+
+  curl = typeof createPageCurl === "function" ? createPageCurl(binder, turnData.leaf) : null;
+  if (!curl) {
+    const { leaf, end, returning } = turnData;
+    runMotion(leaf, returning ? end : 0, returning ? 0 : end, 620, done);
+    return;
+  }
+
+  const turn = { ...turnData, progress: 0, grip: .06 };
+  drawTurn(turn, 0);
+  animateProgress(turn, Math.abs(turn.end) / 90, 720, t => t * t * (3 - 2 * t), done);
+}
+
+function setView(view) {
+  document.body.dataset.view = view;
+  for (const [link, currentView] of [[homeLink, "home"], [projectsLink, "index"]]) {
+    if (view === currentView) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = false } = {}) {
+  finishMotion();
+  if (!keepIndexEntry) {
+    indexEntry?.cancel();
+    indexEntry = null;
+  }
+  if (!keepIndexVisible) {
+    readerReveal?.cancel();
+    readerReveal = null;
+  }
+
+  const hash = location.hash;
+  const route = /^#project\/([^/]+)(?:\/(\d+))?$/.exec(hash);
+  const project = route && projects.find(item => item.id === route[1]);
+  const priorView = document.body.dataset.view;
+  const reading = Boolean(project);
+  const browsing = hash === "#index";
+  const legacy = /^#work(?:\/(\d+))?$/.exec(hash);
+  currentProject = project || null;
+  readerSheets = project ? makeReaderSheets(project) : [];
+  setView(browsing || keepIndexVisible ? "index" : reading ? "reader" : legacy ? "book" : "home");
+  home.hidden = Boolean(reading || browsing || legacy);
+  indexView.hidden = !browsing && !keepIndexVisible;
+  header.hidden = reading && !keepIndexVisible;
+  work.hidden = !reading && !legacy;
+  work.classList.toggle("is-reader", reading);
+  readerBar.hidden = !reading;
+  document.title = project ? `${project.title} — Working Drafts` :
+    browsing ? "Project index — Working Drafts" : "Kai — Working Drafts";
+
+  if (reading) {
+    readerTitle.textContent = project.title;
+    returnLink.href = history.state?.backTo || "#index";
+    returnLink.textContent = returnLink.hash.startsWith("#work") ? "← Back to book" : "← Project index";
+    setBookState(true, route[2] ? Number(route[2]) - 1 : 0, true);
+    if (!keepIndexVisible) window.scrollTo(0, 0);
+    if (focus) returnLink.focus({ preventScroll: true });
+    return;
+  }
+  if (legacy) {
+    setBookState(Boolean(legacy[1]), legacy[1] ? Number(legacy[1]) - 1 : 0);
+    window.scrollTo(0, 0);
+    if (focus) {
+      if (showingBook) focusPage();
+      else cover.focus({ preventScroll: true });
+    }
+    return;
+  }
+
+  setBookState(false, 0);
+  if (browsing) {
+    if (priorView !== "index") window.scrollTo(0, history.state?.indexScroll || 0);
+    const selected = [...indexView.querySelectorAll("[data-index-project]")].find(
+      link => link.dataset.indexProject === history.state?.selectedProject);
+    if (focus) (selected || document.querySelector("#index-title")).focus({ preventScroll: true });
+    document.dispatchEvent(new Event("indexready"));
+  } else {
+    window.scrollTo(0, 0);
+    if (focus && priorView) document.querySelector("#home-title").focus({ preventScroll: true });
+  }
+}
+
+function openProject(project) {
+  if (motion || drag || readerReveal) return;
+  const fromIndex = document.body.dataset.view === "index";
+  const source = fromIndex ? indexCoverImage(project) : null;
+  const imageBox = source?.getBoundingClientRect();
+  const sourceBox = imageBox && imageBox.bottom > 0 && imageBox.top < innerHeight ? imageBox : null;
+  const backTo = fromIndex ? "#index" : location.hash || "#index";
+  if (fromIndex) {
+    history.replaceState({ ...history.state, indexScroll: window.scrollY, selectedProject: project.id }, "", "#index");
+  }
+  history.pushState({ backTo, fromIndex: true }, "", caseHash(project));
+  if (sourceBox && !reduceMotion.matches && typeof work.animate === "function") {
+    expandReaderArt(sourceBox, source);
+  } else {
+    renderRoute();
+  }
+}
+
+function closeProject() {
+  if (location.hash === "#index") return;
+  if (history.state?.fromIndex) history.back();
+  else {
+    history.replaceState({ selectedProject: currentProject?.id }, "", returnLink.getAttribute("href"));
+    routeFromLocation();
+  }
+}
+
+function routeFromLocation() {
+  const view = document.body.dataset.view;
+  if (!indexEntry && !readerReveal) {
+    const openingIndex = view === "home" && location.hash === "#index";
+    const returningHome = view === "index" && (!location.hash || location.hash === "#home");
+    if (openingIndex || returningHome) {
+      transitionProjectIndex(returningHome);
+      return;
+    }
+  }
+  if (location.hash === "#index" && currentProject && showingBook && !readerReveal &&
+      binder.dataset.coverMotion !== "opening" && !reduceMotion.matches && typeof work.animate === "function") {
+    collapseReaderArt(currentProject);
+    return;
+  }
+  renderRoute();
+}
+
+history.scrollRestoration = "manual";
+cover.addEventListener("click", openBook);
+pages.addEventListener("click", event => {
+  const button = event.target.closest("[data-page-turn]");
+  if (!button || (event.detail && suppressPageClick && button.matches(".page-turn-zone"))) return;
+  turn(Number(button.dataset.pageTurn));
+});
+
+returnLink.addEventListener("click", event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  closeProject();
+});
+
+document.addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (!link || event.defaultPrevented || event.button !== 0 ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (link.hash === "#home" || link.hash === "#index") {
+    event.preventDefault();
+    if (location.hash !== link.hash) {
+      if (location.hash === "#index") {
+        history.replaceState({ ...history.state, indexScroll: window.scrollY }, "", "#index");
+      }
+      history.pushState({}, "", link.hash);
+    }
+    routeFromLocation();
+    return;
+  }
+  const project = projects.find(item => caseHash(item) === link.hash);
+  if (!project) return;
+  event.preventDefault();
+  if (infoDialog.open) infoDialog.close();
+  openProject(project);
+});
+
+work.addEventListener("keydown", event => {
+  if (showingBook && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    event.preventDefault();
+    turn(event.key === "ArrowRight" ? 1 : -1);
+  }
+});
+
+function startDrag(direction, origin, bounds) {
+  const turnData = prepareTurn(direction);
+  if (!turnData) return;
+  const grip = (origin.y - bounds.top) / bounds.height;
+  drag = { ...turnData, direction, x: origin.x, id: origin.id, progress: 0,
+    travel: bounds.width * (narrow.matches ? .55 : .5),
+    grip: Math.max(0, Math.min(1, grip)), triedCurl: false };
+}
+
+binder.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0 || !event.target.closest(".page-turn-zone") ||
+      !showingBook || motion || drag || swipe) return;
+  suppressPageClick = false;
+  const bounds = binder.getBoundingClientRect();
+  const distance = event.clientX - bounds.left;
+  const edge = Math.min(52, bounds.width * .16);
+  const direction = distance < edge ? -1 : distance > bounds.width - edge ? 1 : 0;
+  swipe = { x: event.clientX, y: event.clientY, id: event.pointerId, direction,
+    singlePage: narrow.matches, moved: false };
+});
+
+function swipeDirection(event, origin, threshold) {
+  const x = event.clientX - origin.x;
+  const y = event.clientY - origin.y;
+  if (Math.abs(x) < threshold || Math.abs(x) <= Math.abs(y) * 1.2) return 0;
+  return x < 0 ? 1 : -1;
+}
+
+window.addEventListener("pointermove", event => {
+  if (swipe?.id === event.pointerId) {
+    if (Math.hypot(event.clientX - swipe.x, event.clientY - swipe.y) >= 10) swipe.moved = true;
+    const direction = swipeDirection(event, swipe, 10);
+    if (!direction || (!swipe.singlePage && direction !== swipe.direction) ||
+        reduceMotion.matches || closesBook(direction)) return;
+    startDrag(direction, swipe, binder.getBoundingClientRect());
+    if (!drag) return;
+    swipe = null;
+    binder.setPointerCapture(event.pointerId);
+  }
+  if (drag?.id !== event.pointerId) return;
+  const distance = (drag.x - event.clientX) * drag.direction;
+  drag.progress = Math.min(1, Math.max(0, distance / drag.travel));
+  const images = [...drag.leaf.querySelectorAll("img")];
+  if (!drag.triedCurl && drag.progress > .012 && images.every(image => image.naturalWidth)) {
+    curl = typeof createPageCurl === "function" ? createPageCurl(binder, drag.leaf) : null;
+    drag.triedCurl = true;
+  }
+  drawTurn(drag, drag.progress);
+});
+
+function drawTurn({ leaf, end, grip, returning }, progress) {
+  const sheetProgress = returning ? 1 - progress : progress;
+  if (curl?.render(sheetProgress, end, grip)) return;
+  const phase = sheetProgress / (Math.abs(end) / 90);
+  const frame = turnFrame(end * phase, phase);
+  leaf.style.transform = frame.transform;
+  leaf.style.setProperty("--turn-shade", frame["--turn-shade"]);
+}
+
+function animateProgress(turnData, destination, duration, ease, done) {
+  const start = performance.now();
+  const distance = destination - turnData.progress;
+  let frame;
+  const handle = { cancel: () => cancelAnimationFrame(frame) };
+  motion = handle;
+  function tick(time) {
+    if (motion !== handle) return;
+    const elapsed = Math.max(0, Math.min(1, (time - start) / duration));
+    drawTurn(turnData, turnData.progress + distance * ease(elapsed));
+    if (elapsed < 1) frame = requestAnimationFrame(tick);
+    else done();
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function settleDrag(event, cancelled = false) {
+  if (swipe?.id === event.pointerId) {
+    const threshold = binder.clientWidth * (swipe.singlePage ? .55 : .5) * .60;
+    const direction = swipeDirection(event, swipe, threshold);
+    const followsEdge = swipe.singlePage || direction === swipe.direction;
+    suppressPageClick = swipe.moved || Boolean(direction);
+    swipe = null;
+    if (!cancelled && direction && followsEdge) turn(direction);
+    return;
+  }
+  if (drag?.id !== event.pointerId) return;
+  suppressPageClick = true;
+  const turnData = drag;
+  drag = null;
+  const commit = !cancelled && turnData.progress >= .60;
+  const destination = commit ? Math.abs(turnData.end) / 90 : 0;
+  const duration = commit ? 430 : Math.max(250, turnData.progress * 740);
+  animateProgress(turnData, destination, duration, t => 1 - Math.pow(1 - t, 3), () => {
+    if (commit) completeTurn(turnData.target, turnData.restoreFocus);
+    else {
+      finishMotion();
+      renderPages();
+      restorePageFocus(turnData.restoreFocus);
+    }
+  });
+}
+
+window.addEventListener("pointerup", settleDrag);
+window.addEventListener("pointercancel", event => settleDrag(event, true));
+binder.addEventListener("lostpointercapture", event => {
+  if (event.target === binder) settleDrag(event, true);
+});
+window.addEventListener("hashchange", routeFromLocation);
+narrow.addEventListener("change", () => renderRoute({ focus: false }));
+reduceMotion.addEventListener("change", () => renderRoute({ focus: false }));
+
+function showInfo(panel) {
+  const names = { about: "About" };
+  infoTitle.textContent = names[panel];
+  infoContent.replaceChildren(document.querySelector(`#${panel}-panel`).content.cloneNode(true));
+  infoDialog.showModal();
+}
+
+document.querySelectorAll("[data-panel]").forEach(button => {
+  button.addEventListener("click", () => showInfo(button.dataset.panel));
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && (currentProject || readerReveal) && !infoDialog.open) {
+    event.preventDefault();
+    closeProject();
+  }
+});

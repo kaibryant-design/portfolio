@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#010101">
+  <meta name="description" content="Working Drafts, Kai’s portfolio of design projects and studies.">
+  <title>Kai — Working Drafts</title>
+  <link rel="prefetch" href="./jacometto.webp" as="image">
+  <link rel="prefetch" href="./botticelli.webp" as="image">
+  <link rel="prefetch" href="./barocci.webp" as="image">
+  <link rel="prefetch" href="./monet.webp" as="image">
+  <link rel="preload" href="./Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=be3177a3c3">
+  <link rel="stylesheet" href="experience.css?v=55b2ef2a70">
+  <script src="page-curl.js?v=79a7bab18f" defer></script>
+  <script src="portfolio.js?v=b61a644278" defer></script>
+  <script src="experience.js?v=416e62c508" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-path" aria-label="Breadcrumb">
+      <a class="wordmark" href="#home" aria-label="Kai, home">
+        <span class="label-mask"><span class="label-text">kai</span></span>
+      </a>
+      <span class="site-path-trail label-mask">
+        <span class="label-text">
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">projects</span>
+        </span>
+      </span>
+    </nav>
+    <nav class="navigation" aria-label="Main navigation">
+      <a href="#index"><span class="label-mask"><span class="label-text">Projects</span></span></a>
+      <button type="button" data-panel="about"><span class="label-mask"><span class="label-text">About</span></span></button>
+      <span class="label-mask"><span class="label-text">Email</span></span>
+    </nav>
+  </header>
+
+  <main id="home" class="home-view" aria-labelledby="home-title">
+    <h1 class="visually-hidden" id="home-title" tabindex="-1">Working Drafts</h1>
+    <a class="desk-book" href="#index" aria-label="Browse projects" data-arrive style="--arrival: 3">
+      <span class="folio-sheet" aria-hidden="true">
+        <span class="folio-specimens">
+          <span>
+            <img src="./jacometto.webp" alt="" draggable="false">
+            <small>No. 001</small>
+          </span>
+          <span>
+            <img src="./botticelli.webp" alt="" draggable="false">
+            <small>No. 002</small>
+          </span>
+        </span>
+        <span class="folio-title">Working Drafts <small>Selected work by Kai</small></span>
+        <span class="folio-imprint">Kai<br>Design portfolio</span>
+        <span class="folio-tab">Project index</span>
+        <span class="folio-clip"></span>
+      </span>
+    </a>
+  </main>
+
+  <main id="project-index" class="index-view" aria-labelledby="index-title" hidden>
+    <div class="index-heading">
+      <h1 id="index-title" tabindex="-1">Projects</h1>
+    </div>
+    <ol class="index-list" id="index-list"></ol>
+    <aside class="index-preview" aria-label="Current project">
+      <h2 id="index-project-title"></h2>
+      <p id="index-summary"></p>
+      <a id="index-project-link" class="index-open-link" href="#">Read Full Story</a>
+    </aside>
+  </main>
+
+  <main id="work" class="portfolio" hidden>
+    <div class="reader-bar" id="reader-bar" hidden>
+      <a id="reader-back" href="#index">← Project index</a>
+      <h1 class="visually-hidden" id="reader-title"></h1>
+      <span id="reader-position" aria-hidden="true"></span>
+    </div>
+    <section class="book-section" aria-label="Browse Working Drafts">
+      <div class="book-stage">
+        <div class="binder" id="binder" data-open="false">
+          <div class="board" aria-hidden="true"></div>
+          <div class="pages" id="pages" hidden></div>
+          <button class="binder-cover page-position" id="open-binder" type="button" aria-label="Open portfolio: Working Drafts">
+            <span class="cover-label">
+              <span class="cover-title">Working<br><em>Drafts</em></span>
+              <span class="cover-author">Portfolio by Kai Bryant</span>
+            </span>
+            <span class="cover-print" aria-hidden="true"></span>
+          </button>
+          <div id="sheet-layer" aria-hidden="true" inert></div>
+        </div>
+      </div>
+      <span id="book-announcement" class="visually-hidden" role="status"></span>
+    </section>
+  </main>
+
+  <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
+    <div class="info-top">
+      <h2 id="info-title">Project index</h2>
+      <form method="dialog"><button class="close-button" aria-label="Close panel">×</button></form>
+    </div>
+    <div id="info-content"></div>
+  </dialog>
+
+  <template id="about-panel">
+    <p>I’m Kai, a designer drawn to typography, image-making and the decisions behind the work. Working Drafts is a collection of projects and the drafts that shaped them.</p>
+  </template>
+
+  <template id="project-page-template">
+    <article class="project-page page-position">
+      <img class="page-image" alt="" draggable="false">
+      <div class="page-caption">
+        <h2></h2>
+        <a class="case-link">View case study <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

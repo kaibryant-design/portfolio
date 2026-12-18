@@ -1,0 +1,19 @@
+# Working Drafts book prototype
+
+Open `index.html` directly or serve this folder as a static site. No build step is required.
+
+To start the preview from this folder, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [the local preview](http://127.0.0.1:4173/).
+
+- The landing page opens the project index from the paper folio or **Projects** in the header. The desktop heading and project preview stay in place as the covers scroll.
+- Select a cover to bring it to the center, pause briefly, and expand it into the flat viewport spread. Each desktop page takes half the width, and phones show one full-width page. After the resize, turn with page clicks, arrow keys, corner dragging on desktop or swiping on mobile.
+- Use the reader’s upper-left **Project index** link, Escape or browser Back to shrink the spread to a centered card before it returns to the index. The index restores scroll position and project focus. Reduced motion skips the transitions and page turns.
+- The earlier project anthology remains accessible at `#work` for comparison.
+
+## Placeholder artwork
+
+- [Portrait of a Woman, Possibly a Nun of San Secondo](https://unsplash.com/photos/K_68nQgo3tk) by Jacometto Veneziano, The Metropolitan Museum of Art.
+- [Virgin and Child with an Angel](https://unsplash.com/photos/cUPm85UlgtM) by Sandro Botticelli, Art Institute of Chicago.
+- [The Annunciation](https://unsplash.com/photos/WEV7wiaZ3m4) by Federico Barocci, Europeana and the National Gallery of Denmark.
+- [Cliff Walk at Pourville](https://unsplash.com/photos/fja2UYOT6jg) by Claude Monet, Art Institute of Chicago.
+
+Page images are served from local WebP files. The editorial views use Results Letter Extralight and Regular. Vercel serves the site from the repository root with the Other framework preset.
