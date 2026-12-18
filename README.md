@@ -4,7 +4,7 @@ Open `index.html` directly or serve this folder as a static site. No build step 
 
 To start the preview from this folder, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [the local preview](http://127.0.0.1:4173/).
 
-- The landing page opens the project index from the paper folio or **Projects** in the header. The desktop heading and project preview stay in place as the covers scroll. After scrolling stops, the nearest cover settles toward the center.
+- The landing page uses the original hero scan. Hover or focus a visible piece to mute the rest of the composition. The back sheet and **Projects** in the header open the project index. The desktop heading and project preview stay in place as the covers scroll. After scrolling stops, the nearest cover settles toward the center.
 - Select a cover to bring it to the center, pause briefly, and expand it into the flat viewport spread. Each desktop page takes half the width, and phones show one full-width page. After the resize, turn with page clicks, arrow keys, corner dragging on desktop or swiping on mobile.
 - Use the reader’s upper-left **Project index** link or browser Back to shrink the spread to a centered card before it returns to the index. The index restores scroll position and project focus. Reduced motion skips the transitions and page turns.
 - The earlier project anthology remains accessible at `#work` for comparison.

@@ -12,10 +12,10 @@
   <link rel="prefetch" href="./monet.webp" as="image">
   <link rel="preload" href="./Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="styles.css?v=be3177a3c3">
-  <link rel="stylesheet" href="experience.css?v=42a61afc32">
+  <link rel="stylesheet" href="experience.css?v=e335c9b073">
   <script src="page-curl.js?v=79a7bab18f" defer></script>
-  <script src="portfolio.js?v=f094760c23" defer></script>
-  <script src="experience.js?v=e75e336fde" defer></script>
+  <script src="portfolio.js?v=7548d49b60" defer></script>
+  <script src="experience.js?v=98d3c76d01" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -39,24 +39,29 @@
 
   <main id="home" class="home-view" aria-labelledby="home-title">
     <h1 class="visually-hidden" id="home-title" tabindex="-1">Working Drafts</h1>
-    <a class="desk-book" href="#index" aria-label="Browse projects" data-arrive style="--arrival: 3">
-      <span class="folio-sheet" aria-hidden="true">
-        <span class="folio-specimens">
-          <span>
-            <img src="./jacometto.webp" alt="" draggable="false">
-            <small>No. 001</small>
-          </span>
-          <span>
-            <img src="./botticelli.webp" alt="" draggable="false">
-            <small>No. 002</small>
-          </span>
-        </span>
-        <span class="folio-title">Working Drafts <small>Selected work by Kai</small></span>
-        <span class="folio-imprint">Kai<br>Design portfolio</span>
-        <span class="folio-tab">Project index</span>
-        <span class="folio-clip"></span>
-      </span>
-    </a>
+    <div class="hero-scan" data-arrive style="--arrival: 3">
+      <div class="hero-scan-stack">
+        <div class="hero-scan-print">
+          <img class="hero-scan-image" src="./hero-scan.png" width="2479" height="3504" alt="Scanned arrangement of Kai’s project sheet, address card, services card, and portrait" draggable="false">
+        </div>
+        <div class="scan-piece scan-piece--projects">
+          <a class="scan-hotspot" href="#index" aria-label="Browse projects"></a>
+          <span class="scan-shade" aria-hidden="true"></span>
+        </div>
+        <div class="scan-piece scan-piece--address">
+          <a class="scan-hotspot" href="https://kaithecreative.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Kai’s existing portfolio in a new tab"></a>
+          <span class="scan-shade" aria-hidden="true"></span>
+        </div>
+        <div class="scan-piece scan-piece--services">
+          <button class="scan-hotspot" type="button" data-panel="services" aria-label="View services"></button>
+          <span class="scan-shade" aria-hidden="true"></span>
+        </div>
+        <div class="scan-piece scan-piece--portrait">
+          <button class="scan-hotspot" type="button" data-panel="about" aria-label="About Kai"></button>
+          <span class="scan-shade" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
   </main>
 
   <main id="project-index" class="index-view" aria-labelledby="index-title" hidden>
@@ -106,6 +111,16 @@
 
   <template id="about-panel">
     <p>I’m Kai, a designer drawn to typography, image-making and the decisions behind the work. Working Drafts is a collection of projects and the drafts that shaped them.</p>
+  </template>
+
+  <template id="services-panel">
+    <ol>
+      <li>Life-cycle email design</li>
+      <li>Campaign launches</li>
+      <li>Brand design</li>
+      <li>Web design</li>
+      <li>Paid ad creatives</li>
+    </ol>
   </template>
 
   <template id="project-page-template">

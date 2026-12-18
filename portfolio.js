@@ -644,7 +644,7 @@ narrow.addEventListener("change", () => renderRoute({ focus: false }));
 reduceMotion.addEventListener("change", () => renderRoute({ focus: false }));
 
 function showInfo(panel) {
-  const names = { about: "About" };
+  const names = { about: "About", services: "Services" };
   infoTitle.textContent = names[panel];
   infoContent.replaceChildren(document.querySelector(`#${panel}-panel`).content.cloneNode(true));
   infoDialog.showModal();

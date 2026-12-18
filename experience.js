@@ -1,6 +1,6 @@
 const indexList = document.querySelector("#index-list");
 const indexProjectLink = document.querySelector("#index-project-link");
-const deskBook = home.querySelector(".desk-book");
+const heroScan = home.querySelector(".hero-scan");
 let activeIndex = -1;
 let indexFrame = 0;
 let snapTimer = 0;
@@ -156,30 +156,30 @@ window.addEventListener("resize", () => {
 document.addEventListener("indexready", syncIndexToScroll);
 showIndexProject(0);
 
-function measureDeskBook(returning) {
-  if (returning) {
-    home.classList.add("is-measuring-folio");
-    home.hidden = false;
-  }
-  const box = deskBook.getBoundingClientRect();
-  const sheetTransform = getComputedStyle(deskBook.firstElementChild).transform;
-  const opacity = returning ? 1 : Number(getComputedStyle(deskBook).opacity);
-  if (returning) {
-    home.hidden = true;
-    home.classList.remove("is-measuring-folio");
-  }
-  return { box, sheetTransform, opacity };
+function resetScanPosition() {
+  heroScan.style.removeProperty("--scan-x");
+  heroScan.style.removeProperty("--scan-y");
 }
 
-async function transitionProjectIndex(returning) {
-  cancelIndexSnap();
-  if (reduceMotion.matches || typeof deskBook.animate !== "function") {
-    renderRoute();
+heroScan.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || reduceMotion.matches) return;
+  if (!event.target.closest(".scan-hotspot")) {
+    resetScanPosition();
     return;
   }
 
-  const { box, sheetTransform, opacity } = measureDeskBook(returning);
-  if (!box.width || !box.height) {
+  const { left, top, width, height } = heroScan.getBoundingClientRect();
+  const x = Math.max(-1, Math.min(1, 2 * (event.clientX - left) / width - 1));
+  const y = Math.max(-1, Math.min(1, 2 * (event.clientY - top) / height - 1));
+  heroScan.style.setProperty("--scan-x", `${x * 4}px`);
+  heroScan.style.setProperty("--scan-y", `${y * 3}px`);
+});
+heroScan.addEventListener("pointerleave", resetScanPosition);
+
+async function transitionProjectIndex(returning) {
+  resetScanPosition();
+  cancelIndexSnap();
+  if (reduceMotion.matches || typeof indexView.animate !== "function") {
     renderRoute();
     return;
   }
@@ -190,16 +190,8 @@ async function transitionProjectIndex(returning) {
   scene.addEventListener("wheel", event => event.preventDefault(), { passive: false });
   const mask = document.createElement("div");
   mask.className = "index-entry-mask";
-  const book = document.createElement("div");
-  book.className = "desk-book index-entry-book";
-  book.append(deskBook.firstElementChild.cloneNode(true));
-  book.firstElementChild.style.transform = sheetTransform;
-  for (const [property, value] of Object.entries({ left: box.left, top: box.top, width: box.width, height: box.height })) {
-    book.style[property] = `${value}px`;
-  }
-  scene.append(mask, book);
+  scene.append(mask);
   document.body.append(scene);
-  home.classList.add("is-transitioning-index");
   home.inert = header.inert = indexView.inert = true;
 
   const animations = [];
@@ -207,22 +199,16 @@ async function transitionProjectIndex(returning) {
     cancel() {
       for (const animation of animations) animation.cancel();
       scene.remove();
-      home.classList.remove("is-transitioning-index");
       home.inert = header.inert = indexView.inert = false;
     }
   };
   indexEntry = entry;
 
-  const pushIn = 245;
-  const pushDuration = 610;
-  const handoff = 390;
-  const railStart = handoff + 195;
+  const handoff = 265;
+  const railStart = handoff + 65;
   const railDuration = 465;
   const stagger = 34;
   const totalDuration = railStart + 3 * stagger + railDuration;
-  const zoom = Math.max(innerWidth / box.width, innerHeight / box.height) * 1.32;
-  const centerX = (innerWidth - box.width) / 2 - box.left;
-  const centerY = (innerHeight - box.height) / 2 - box.top;
   const visibleLabels = () => [...header.querySelectorAll(".label-text")].filter(label => label.getClientRects().length);
 
   // Both directions use the same tracks. In reverse, mirror each track's time across the whole sequence.
@@ -252,41 +238,33 @@ async function transitionProjectIndex(returning) {
     for (const [order, item] of [...indexList.children].entries()) {
       settle(item, 1.06, railStart + Math.min(order, 3) * stagger, railDuration);
     }
-    settle(indexView.querySelector("#index-title"), 1.045, handoff + 225, 435);
-    settle(indexView.querySelector(".index-preview"), 1.035, handoff + 285, 410);
+    settle(indexView.querySelector("#index-title"), 1.045, handoff + 90, 435);
+    settle(indexView.querySelector(".index-preview"), 1.035, handoff + 130, 410);
 
     for (const [order, label] of visibleLabels().entries()) {
       play(label, [{ translate: "0 135%" }, { translate: "0 0" }],
-        handoff + 210 + order * 33, 285, "cubic-bezier(.22,.66,.23,1)");
+        handoff + 80 + order * 33, 285, "cubic-bezier(.22,.66,.23,1)");
     }
   }
 
   const playCoverMask = () => play(mask, [{ opacity: 0 }, { opacity: 1 }],
-    pushIn, handoff - pushIn, "ease-out");
+    105, handoff - 105, "ease-out");
   const playIndexMask = () => play(mask, [{ opacity: 1 }, { opacity: 0 }],
-    handoff + 90, 300, "ease-in-out");
+    handoff + 18, 245, "ease-in-out");
 
   try {
     if (returning) playIndex();
     else playHomeLabels();
-    const zoomTrack = play(book, [
-      { transform: "translate(0, 0) scale(1)" },
-      { transform: `translate(${centerX}px, ${centerY}px) scale(${zoom})` }
-    ], pushIn, pushDuration, "cubic-bezier(.48,.02,.42,1)");
-    play(book, [
-      { opacity }, { opacity: 1, offset: .16 }, { opacity: 1, offset: .36 },
-      { opacity: 0, offset: .94 }, { opacity: 0 }
-    ], pushIn, pushDuration);
-
-    await (returning ? playIndexMask() : playCoverMask()).finished;
+    const handoffTrack = returning ? playIndexMask() : playCoverMask();
+    await handoffTrack.finished;
     if (indexEntry !== entry) return;
     renderRoute({ focus: false, keepIndexEntry: true });
 
-    // The other view mounts while the mask is opaque. Its tracks keep time with the already moving folio.
-    const elapsed = zoomTrack.currentTime;
+    // Mount the destination while the canvas is dark and keep the index settle in sync.
+    const elapsed = handoffTrack.currentTime;
     const firstNewTrack = animations.length;
     if (returning) {
-      deskBook.getAnimations().find(animation => animation.animationName === "arrive")?.finish();
+      heroScan.getAnimations().find(animation => animation.animationName === "arrive")?.finish();
       playCoverMask();
       playHomeLabels();
     } else {
