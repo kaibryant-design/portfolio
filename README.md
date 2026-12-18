@@ -16,4 +16,4 @@ To start the preview from this folder, run `python3 -m http.server 4173 --bind 1
 - [The Annunciation](https://unsplash.com/photos/WEV7wiaZ3m4) by Federico Barocci, Europeana and the National Gallery of Denmark.
 - [Cliff Walk at Pourville](https://unsplash.com/photos/fja2UYOT6jg) by Claude Monet, Art Institute of Chicago.
 
-Page images are served from local WebP files. The static grain tile comes from [Kai’s live portfolio](https://kaithecreative.com/objects/noise-1.png). The editorial views use Results Letter Extralight and Regular. Vercel serves the site from the repository root with the Other framework preset.
+Page images are served from local WebP files. The five 128 px grain tiles from [Kai’s live portfolio](https://kaithecreative.com/) loop every 600 ms. Reduced motion shows a single tile. The editorial views use Results Letter Extralight and Regular. Vercel serves the site from the repository root with the Other framework preset.

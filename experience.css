@@ -35,15 +35,24 @@ body:not([data-view="book"]) {
   color: var(--ivory);
   font: 200 1rem/1.0625 var(--results);
 }
-/* Keep the portfolio's film grain steady through scroll and page turns. */
 body::after {
   position: fixed;
   z-index: 20;
   inset: 0;
   content: "";
   pointer-events: none;
-  background: url("./editorial-grain.png") repeat;
-  opacity: .56;
+  background: url("./editorial-grain.png") repeat 0 0 / 128px 128px;
+  opacity: .5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::after { animation: editorial-grain 600ms step-end infinite; }
+}
+@keyframes editorial-grain {
+  0%, 100% { background-image: url("./editorial-grain.png"); }
+  20% { background-image: url("./editorial-grain-2.png"); }
+  40% { background-image: url("./editorial-grain-3.png"); }
+  60% { background-image: url("./editorial-grain-4.png"); }
+  80% { background-image: url("./editorial-grain-5.png"); }
 }
 .site-header {
   position: fixed;
