@@ -12,10 +12,10 @@
   <link rel="prefetch" href="./monet.webp" as="image">
   <link rel="preload" href="./Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="styles.css?v=be3177a3c3">
-  <link rel="stylesheet" href="experience.css?v=a17a61137b">
-  <script src="page-curl.js?v=79a7bab18f" defer></script>
-  <script src="portfolio.js?v=d92cffddbf" defer></script>
-  <script src="experience.js?v=d3e9707023" defer></script>
+  <link rel="stylesheet" href="experience.css?v=dd67561c8d">
+  <script src="page-curl.js?v=a35630dca8" defer></script>
+  <script src="portfolio.js?v=d67de4e160" defer></script>
+  <script src="experience.js?v=7ff3dfbe25" defer></script>
 </head>
 <body>
   <div class="viewport-lens" aria-hidden="true"></div>
@@ -86,6 +86,7 @@
       <a id="reader-back" href="#index">← Project index</a>
       <h1 class="visually-hidden" id="reader-title"></h1>
       <span id="reader-position" aria-hidden="true"></span>
+      <button id="reader-preview-toggle" type="button" hidden>Pause preview</button>
     </div>
     <section class="book-section" aria-label="Browse Working Drafts">
       <div class="book-stage">
@@ -131,7 +132,7 @@
   <template id="project-page-template">
     <article class="project-page page-position">
       <img class="page-image" alt="" draggable="false">
-      <div class="page-caption">
+      <div class="page-caption" data-reader-copy>
         <h2></h2>
         <a class="case-link">View case study <span aria-hidden="true">↗</span></a>
       </div>

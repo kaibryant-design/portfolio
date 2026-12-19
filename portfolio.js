@@ -1,6 +1,26 @@
 const projects = [
   {
     id: "portrait", title: "Portrait Study", image: "jacometto.webp", position: "50% 38%",
+    overview: {
+      title: "Selected Email Work",
+      copy: "A selection of email designs for key touchpoints in the customer journey, from welcome sequences to seasonal campaigns and collection launches. Each email was designed to introduce the brand, make a collection worth exploring, or give the reader a clear next step.",
+      experience: [
+        { year: 2026, company: "GetBetter.ltd", type: "Klaviyo Elite Master Partner",
+          role: "Maintaining retention design systems and building reusable email components across 10+ e-commerce brands." },
+        { year: 2025, company: "Remotion.TheAgency", type: "Marketing boutique",
+          role: "Art direction and email design for seasonal launches at MAYSON Cosmetics, a seven-figure premium beauty brand." },
+        { company: "PROGS", type: "Klaviyo Gold Master Partner",
+          role: "Email campaigns from design to send-ready setup in Klaviyo." },
+        { company: "GrowthHorizon", type: "Marketing agency",
+          role: "Creative research and art direction across email design systems, lifecycle flows and weekly campaigns for multiple DTC brands." }
+      ]
+    },
+    cover: {
+      title: "Email campaign preview", image: "email-cover.webp", position: "50% 50%",
+      alt: "HUUG summer campaign email on a phone resting on dark green tufted upholstery",
+      previewFrames: Array.from({ length: 12 }, (_, index) =>
+        `email-preview/${String(index + 2).padStart(2, "0")}.webp`)
+    },
     alt: "Renaissance portrait of a woman in a white head covering",
     summary: "A study in how an intimate crop and a restrained palette can shape a first impression. The pale fabric, distant landscape and space in front of the subject’s gaze give the portrait its quiet tension.",
     note: "The profile, pale head covering and distant landscape each hold a different amount of space. Cropping closer makes the face immediate; pulling back gives the gaze somewhere to go.",
@@ -44,6 +64,7 @@ const header = document.querySelector(".site-header");
 const homeLink = header.querySelector(".wordmark");
 const projectsLink = header.querySelector('.navigation a[href="#index"]');
 const readerBar = document.querySelector("#reader-bar");
+const previewToggle = document.querySelector("#reader-preview-toggle");
 const returnLink = document.querySelector("#reader-back");
 const readerTitle = document.querySelector("#reader-title");
 const announcement = document.querySelector("#book-announcement");
@@ -53,12 +74,18 @@ const infoContent = document.querySelector("#info-content");
 const pageTemplate = document.querySelector("#project-page-template");
 const narrow = matchMedia("(max-width: 660px)");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const overviewSize = new ResizeObserver(() => {
+  const overview = pages.querySelector(".editorial-overview");
+  if (overview) overview.toggleAttribute("data-overflow", overview.scrollHeight > overview.clientHeight);
+});
 
 let currentPage = 0;
 let showingBook = false;
 let currentProject = null;
 let readerSheets = [];
 let readerReveal = null;
+let readerCoverPreview = null;
+let pausedReaderCover = null;
 let indexEntry = null;
 let motion = null;
 let drag = null;
@@ -81,9 +108,9 @@ function readerHash(project, index) { return caseHash(project) + (index ? `/${in
 function makeReaderSheets(project) {
   const [x] = project.position.split(" ");
   return [
-    { ...project, kind: "art" },
+    { ...project, ...project.cover, kind: "art" },
     { kind: "editorial", title: project.title, copy: project.summary,
-      detailImage: project.image, detailPosition: `${x} 66%`, readStory: true },
+      detailImage: project.image, detailPosition: `${x} 66%`, readStory: true, ...project.overview },
     { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true },
     { kind: "editorial", title: "What stands out", copy: project.note,
       detailImage: project.image, detailPosition: project.position }
@@ -100,10 +127,36 @@ function isPastBookEnd(direction) {
   return target < 0 || target >= bookPages().length;
 }
 
+function makeEditorialExperience(entries) {
+  const list = document.createElement("ul");
+  list.className = "editorial-experience";
+  list.setAttribute("role", "list");
+  list.setAttribute("aria-label", "Email experience");
+  for (const { year, company, type, role } of entries) {
+    const row = document.createElement("li");
+    row.className = "experience-row";
+    const team = document.createElement("div");
+    team.className = "experience-team";
+    for (const [name, value, parent] of [
+      ["year", year, row], ["company", company, team], ["type", `[${type}]`, team], ["role", role, row]
+    ]) {
+      if (!value) continue;
+      const text = document.createElement("p");
+      text.className = `experience-${name}`;
+      text.textContent = value;
+      parent.append(text);
+    }
+    row.insertBefore(team, row.querySelector(".experience-role"));
+    list.append(row);
+  }
+  return list;
+}
+
 function makePage(project, side, decoration = false) {
   const page = pageTemplate.content.firstElementChild.cloneNode(true);
   const image = page.querySelector("img");
   const caption = page.querySelector(".page-caption");
+  let surface = page;
   if (project.image) {
     image.src = `./${project.image}`;
     image.style.objectPosition = project.position;
@@ -130,17 +183,27 @@ function makePage(project, side, decoration = false) {
       if (decoration) read.tabIndex = -1;
       caption.append(read);
     }
-    const detail = document.createElement("img");
-    detail.className = "editorial-image";
-    detail.src = `./${project.detailImage}`;
-    detail.style.objectPosition = project.detailPosition;
-    detail.alt = "";
-    detail.draggable = false;
-    page.append(detail);
+    if (project.experience) {
+      surface = document.createElement("div");
+      surface.className = "editorial-overview";
+      surface.append(caption, makeEditorialExperience(project.experience));
+      page.append(surface);
+    } else {
+      const detail = document.createElement("img");
+      detail.className = "editorial-image";
+      detail.src = `./${project.detailImage}`;
+      detail.style.objectPosition = project.detailPosition;
+      detail.alt = "";
+      detail.draggable = false;
+      page.append(detail);
+    }
   } else if (project.kind === "art") {
     page.classList.add("reader-art");
     caption.classList.add("visually-hidden");
     link.remove();
+    if (project.previewFrames && pausedReaderCover?.frame && !readerReveal && !reduceMotion.matches) {
+      image.after(pausedReaderCover.frame.cloneNode());
+    }
   } else {
     link.href = caseHash(project);
     link.setAttribute("aria-label", `View case study: ${project.title}`);
@@ -163,15 +226,92 @@ function makePage(project, side, decoration = false) {
         button.setAttribute("aria-disabled", "true");
         button.tabIndex = -1;
       }
-      page.insertBefore(button, page.querySelector(".page-caption"));
+      surface.insertBefore(button, caption);
     }
   }
   return page;
 }
 
 function renderPages(index = currentPage) {
+  stopReaderCoverPreview();
+  overviewSize.disconnect();
   pages.replaceChildren(...visibleProjects(index).map((project, offset) =>
     makePage(project, narrow.matches || offset ? "right" : "left")));
+  for (const box of pages.querySelectorAll(".editorial-overview, .editorial-overview .page-caption, .editorial-experience")) {
+    overviewSize.observe(box);
+  }
+  const frames = currentProject?.cover?.previewFrames;
+  if (index !== 0 || !frames?.length || readerReveal || reduceMotion.matches) return;
+
+  const poster = pages.querySelector(".page-image");
+  if (!poster) return;
+  const preview = {
+    poster, frames,
+    index: pausedReaderCover?.index ?? -1,
+    frame: poster.parentElement.querySelector(".reader-cover-preview")
+  };
+  readerCoverPreview = preview;
+  previewToggle.textContent = pausedReaderCover ? "Play preview" : "Pause preview";
+  previewToggle.hidden = false;
+  if (!pausedReaderCover && !document.hidden) scheduleReaderCoverFrame(preview, 1050);
+}
+
+function scheduleReaderCoverFrame(preview, delay) {
+  const index = preview.index + 1 < preview.frames.length ? preview.index + 1 : -1;
+  const frame = index < 0 ? null : new Image();
+  if (frame) {
+    frame.className = "reader-cover-preview";
+    frame.alt = "";
+    frame.setAttribute("aria-hidden", "true");
+    frame.draggable = false;
+    frame.style.objectPosition = preview.poster.style.objectPosition;
+    frame.src = `./${preview.frames[index]}`;
+  }
+
+  const pending = { frame };
+  preview.pending = pending;
+  const decoded = frame ? frame.decode().then(() => true, () => false) : Promise.resolve(true);
+  preview.timer = setTimeout(async () => {
+    const ready = await decoded;
+    if (readerCoverPreview !== preview || preview.pending !== pending || document.hidden) return;
+    if (ready) {
+      preview.frame?.remove();
+      if (frame) preview.poster.after(frame);
+      preview.frame = frame;
+    }
+    preview.index = index;
+    scheduleReaderCoverFrame(preview, 800);
+  }, delay);
+}
+
+function clearReaderCoverTimer(preview) {
+  clearTimeout(preview.timer);
+  preview.pending = null;
+}
+
+function pauseReaderCoverPreview() {
+  const preview = readerCoverPreview;
+  if (!preview || pausedReaderCover) return false;
+  clearReaderCoverTimer(preview);
+  pausedReaderCover = { index: preview.index, frame: preview.frame };
+  previewToggle.textContent = "Play preview";
+  return true;
+}
+
+function resumeReaderCoverPreview(delay) {
+  const preview = readerCoverPreview;
+  if (!preview || !pausedReaderCover) return;
+  pausedReaderCover = null;
+  previewToggle.textContent = "Pause preview";
+  if (!document.hidden) scheduleReaderCoverFrame(preview, delay);
+}
+
+function stopReaderCoverPreview({ keepPausedFrame = false } = {}) {
+  if (!readerCoverPreview) return;
+  clearReaderCoverTimer(readerCoverPreview);
+  if (!keepPausedFrame || !pausedReaderCover) readerCoverPreview.frame?.remove();
+  readerCoverPreview = null;
+  previewToggle.hidden = true;
 }
 
 function announceSpread() {
@@ -183,6 +323,7 @@ function announceSpread() {
 }
 
 function finishMotion() {
+  stopReaderCoverPreview();
   if (motion) {
     const pending = motion;
     motion = null;
@@ -239,6 +380,7 @@ function runMotion(leaf, from, to, duration, done, { coverMovement } = {}) {
 }
 
 function bookLeaf(direction) {
+  stopReaderCoverPreview({ keepPausedFrame: true });
   const leaf = document.createElement("div");
   leaf.className = "turning-sheet page-position";
   leaf.dataset.side = direction === 1 ? "right" : "left";
@@ -307,12 +449,18 @@ function prepareTurn(direction) {
   const returning = singlePage && direction < 0;
   const focusedPage = pages.contains(document.activeElement) ? document.activeElement : null;
   const restoreFocus = focusedPage?.dataset.pageTurn ?? Boolean(focusedPage);
+  const resumeCoverOnCancel = pauseReaderCoverPreview();
   const leaf = bookLeaf(singlePage ? 1 : direction);
   const movingSide = singlePage || direction > 0 ? "right" : "left";
   const movingOffset = !singlePage && direction > 0 ? 1 : 0;
   const movingProject = returning ? target : currentPage + movingOffset;
   const end = singlePage ? -90 : -180 * direction;
-  putFace(leaf, makePage(bookPages()[movingProject], movingSide, true), "front");
+  const front = makePage(bookPages()[movingProject], movingSide, true);
+  putFace(leaf, front, "front");
+  const overview = front.querySelector(".editorial-overview");
+  if (overview && !returning) {
+    overview.scrollTop = pages.children[movingOffset].querySelector(".editorial-overview").scrollTop;
+  }
   if (!singlePage) {
     const otherOffset = 1 - movingOffset;
     putFace(leaf, makePage(bookPages()[target + otherOffset], movingOffset ? "left" : "right", true), "back");
@@ -320,7 +468,7 @@ function prepareTurn(direction) {
   // On a single page, going back lays the incoming sheet over the current one.
   if (returning) leaf.style.transform = `rotateY(${end}deg)`;
   else pages.children[movingOffset].replaceWith(makePage(bookPages()[target + movingOffset], movingSide));
-  return { target, leaf, restoreFocus, end, returning };
+  return { target, leaf, restoreFocus, end, returning, resumeCoverOnCancel };
 }
 
 function completeTurn(target, restoreFocus) {
@@ -400,9 +548,12 @@ function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = 
   const project = route && projects.find(item => item.id === route[1]);
   const priorView = document.body.dataset.view;
   const reading = Boolean(project);
+  const readerName = project && (project.overview?.title ?? project.title);
   const browsing = hash === "#index";
   const legacy = /^#work(?:\/(\d+))?$/.exec(hash);
-  currentProject = project || null;
+  const nextProject = project || null;
+  if (nextProject !== currentProject) pausedReaderCover = null;
+  currentProject = nextProject;
   readerSheets = project ? makeReaderSheets(project) : [];
   setView(browsing || keepIndexVisible ? "index" : reading ? "reader" : legacy ? "book" : "home");
   home.hidden = Boolean(reading || browsing || legacy);
@@ -411,11 +562,11 @@ function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = 
   work.hidden = !reading && !legacy;
   work.classList.toggle("is-reader", reading);
   readerBar.hidden = !reading;
-  document.title = project ? `${project.title} — Working Drafts` :
+  document.title = project ? `${readerName} — Working Drafts` :
     browsing ? "Project index — Working Drafts" : "Kai — Working Drafts";
 
   if (reading) {
-    readerTitle.textContent = project.title;
+    readerTitle.textContent = readerName;
     returnLink.href = history.state?.backTo || "#index";
     returnLink.textContent = returnLink.hash.startsWith("#work") ? "← Back to book" : "← Project index";
     setBookState(true, route[2] ? Number(route[2]) - 1 : 0, true);
@@ -499,6 +650,18 @@ pages.addEventListener("click", event => {
   turn(Number(button.dataset.pageTurn));
 });
 
+previewToggle.addEventListener("click", () => {
+  if (pausedReaderCover) resumeReaderCoverPreview(100);
+  else pauseReaderCoverPreview();
+});
+
+document.addEventListener("visibilitychange", () => {
+  const preview = readerCoverPreview;
+  if (!preview || pausedReaderCover) return;
+  if (document.hidden) clearReaderCoverTimer(preview);
+  else scheduleReaderCoverFrame(preview, 800);
+});
+
 returnLink.addEventListener("click", event => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -549,6 +712,8 @@ work.addEventListener("wheel", event => {
   if (!currentProject || !showingBook || readerReveal || work.inert ||
       event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
       readerIsZoomed() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  const overview = event.target.closest(".editorial-overview");
+  if (overview && overview.scrollHeight > overview.clientHeight) return;
   event.preventDefault();
 
   const direction = Math.sign(event.deltaY);
@@ -672,6 +837,7 @@ function settleDrag(event, cancelled = false) {
     else {
       finishMotion();
       renderPages();
+      if (turnData.resumeCoverOnCancel) resumeReaderCoverPreview(800);
       restorePageFocus(turnData.restoreFocus);
     }
   });

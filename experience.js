@@ -1,13 +1,16 @@
 const indexList = document.querySelector("#index-list");
 const indexProjectLink = document.querySelector("#index-project-link");
 const heroScan = home.querySelector(".hero-scan");
+const hasIndexScrollEnd = "onscrollend" in document;
 let activeIndex = -1;
 let indexFrame = 0;
 let snapTimer = 0;
 let snapFrame = 0;
 let snapArmed = false;
 let indexScrolled = false;
+let indexScrolling = false;
 let indexTouching = false;
+let indexPointerDown = false;
 
 for (const [number, project] of projects.entries()) {
   const item = document.createElement("li");
@@ -18,10 +21,12 @@ for (const [number, project] of projects.entries()) {
   link.href = caseHash(project);
   link.dataset.indexProject = project.id;
   link.setAttribute("aria-label", `Read ${project.title}`);
+  const coverArt = project.cover || project;
+  if (project.cover) link.classList.add("index-cover--portrait");
   const image = document.createElement("img");
-  image.src = `./${project.image}`;
-  image.alt = project.alt;
-  image.style.objectPosition = project.position;
+  image.src = `./${coverArt.image}`;
+  image.alt = coverArt.alt;
+  image.style.objectPosition = coverArt.position;
   const caption = document.createElement("div");
   caption.className = "index-caption";
   const title = document.createElement("h2");
@@ -72,20 +77,22 @@ function canSnapIndex() {
 function cancelIndexSnap() {
   clearTimeout(snapTimer);
   cancelAnimationFrame(snapFrame);
-  snapArmed = indexScrolled = false;
+  snapArmed = indexScrolled = indexScrolling = false;
 }
 
 function armIndexSnap() {
-  cancelIndexSnap();
-  snapArmed = canSnapIndex();
+  if (!canSnapIndex()) return;
+  cancelAnimationFrame(snapFrame);
+  snapArmed = true;
+  scheduleIndexSnap();
 }
 
 function scheduleIndexSnap() {
   clearTimeout(snapTimer);
-  if (indexTouching || !snapArmed || !indexScrolled || !canSnapIndex()) return;
+  if (indexScrolling || indexTouching || indexPointerDown || !snapArmed || !indexScrolled || !canSnapIndex()) return;
   snapTimer = setTimeout(() => {
+    snapArmed = indexScrolled = false;
     if (!canSnapIndex()) return;
-    snapArmed = false;
 
     const { offset } = nearestIndexCover();
     const scroller = document.scrollingElement;
@@ -100,16 +107,16 @@ function scheduleIndexSnap() {
     }
 
     const start = performance.now();
-    const duration = Math.min(490, 300 + Math.abs(distance) * .8);
+    const duration = Math.min(500, 290 + Math.abs(distance) * .65);
     function settle(time) {
       if (!canSnapIndex()) return;
       const progress = Math.max(0, Math.min(1, (time - start) / duration));
-      const ease = 1 - (1 - progress) ** 4;
+      const ease = progress ** 2 * (3 - 2 * progress);
       window.scrollTo({ top: from + distance * ease, behavior: "instant" });
       if (progress < 1) snapFrame = requestAnimationFrame(settle);
     }
     snapFrame = requestAnimationFrame(settle);
-  }, 150);
+  }, hasIndexScrollEnd ? 280 : 320);
 }
 
 function syncIndexToScroll() {
@@ -128,13 +135,31 @@ window.addEventListener("scroll", () => {
   syncIndexToScroll();
   if (snapArmed) {
     indexScrolled = true;
+    indexScrolling = hasIndexScrollEnd;
     scheduleIndexSnap();
   }
 }, { passive: true });
-window.addEventListener("wheel", armIndexSnap, { passive: true });
-window.addEventListener("pointerdown", event => {
-  if (event.pointerType === "mouse") armIndexSnap();
+if (hasIndexScrollEnd) {
+  document.addEventListener("scrollend", () => {
+    indexScrolling = false;
+    scheduleIndexSnap();
+  });
+}
+window.addEventListener("wheel", event => {
+  if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) armIndexSnap();
 }, { passive: true });
+window.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "mouse" || event.button !== 0) return;
+  indexPointerDown = true;
+  armIndexSnap();
+}, { passive: true });
+for (const event of ["pointerup", "pointercancel"]) {
+  window.addEventListener(event, pointer => {
+    if (pointer.pointerType !== "mouse") return;
+    indexPointerDown = false;
+    scheduleIndexSnap();
+  }, { passive: true });
+}
 window.addEventListener("touchstart", () => {
   indexTouching = true;
   armIndexSnap();
@@ -148,6 +173,10 @@ for (const event of ["touchend", "touchcancel"]) {
 window.addEventListener("keydown", event => {
   if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) armIndexSnap();
   else if (event.key === "Tab") cancelIndexSnap();
+});
+window.addEventListener("blur", () => {
+  indexTouching = indexPointerDown = false;
+  cancelIndexSnap();
 });
 window.addEventListener("resize", () => {
   if (indexEntry) renderRoute();
@@ -413,12 +442,14 @@ function indexCoverImage(project) {
     anchor => anchor.dataset.indexProject === project.id)?.querySelector("img");
 }
 
-function beginReaderResize(image) {
+function beginReaderResize(image, closing = false) {
+  stopReaderCoverPreview();
   const curtain = document.createElement("div");
   curtain.className = "reader-curtain";
   curtain.setAttribute("aria-hidden", "true");
   document.body.append(curtain);
   work.classList.add("reader-resizing");
+  work.classList.toggle("reader-closing", closing);
   header.inert = indexView.inert = work.inert = true;
 
   const animations = [];
@@ -436,7 +467,7 @@ function beginReaderResize(image) {
       resize.artwork?.remove();
       image.classList.remove("is-lifted");
       header.inert = indexView.inert = work.inert = false;
-      work.classList.remove("reader-resizing");
+      work.classList.remove("reader-resizing", "reader-closing");
     }
   };
   readerReveal = resize;
@@ -472,6 +503,10 @@ async function animateReaderResize(resize, thumb, opening) {
   const expand = { duration: 650, easing: "cubic-bezier(.28,.04,.22,1)" };
   const pause = 145;
   const duration = travel.duration + pause + expand.duration;
+  const copyBlocks = opening ? [] : [...pages.querySelectorAll(
+    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience")];
+  // Let the copy travel with the contracting spread while it fades.
+  const copyLead = copyBlocks.length ? 70 : 0;
   const first = opening ? travel : expand;
   const last = opening ? expand : travel;
   // A single timeline carries the cover through the dwell, even when mobile painting pauses between frames.
@@ -486,16 +521,21 @@ async function animateReaderResize(resize, thumb, opening) {
     : [{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0 }];
   const shadeTiming = opening
     ? { ...travel, duration: 350 }
-    : { ...travel, delay: expand.duration + pause };
+    : { ...travel, delay: copyLead + expand.duration + pause };
 
   let deadline;
   try {
     await Promise.race([
       Promise.all([
-        resize.animate(binder, frames, { duration }),
+        ...copyBlocks.map((copy, order) => resize.animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
+          delay: Math.min(order, 2) * 24,
+          duration: 280,
+          easing: "cubic-bezier(.32,.12,.35,1)"
+        })),
+        resize.animate(binder, frames, { duration, delay: copyLead }),
         resize.animate(resize.curtain, shade, shadeTiming)
       ]),
-      new Promise(resolve => { deadline = setTimeout(resolve, duration + 180); })
+      new Promise(resolve => { deadline = setTimeout(resolve, copyLead + duration + 180); })
     ]);
   } catch (error) {
     if (readerReveal === resize && error.name !== "AbortError") console.warn("Could not resize the reader.", error);
@@ -519,8 +559,8 @@ function collapseReaderArt(project) {
     return;
   }
   finishMotion();
+  const resize = beginReaderResize(image, true);
   renderPages();
-  const resize = beginReaderResize(image);
   setView("index");
   indexView.hidden = header.hidden = false;
   window.scrollTo(0, history.state?.indexScroll || 0);

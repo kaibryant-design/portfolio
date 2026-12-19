@@ -76,7 +76,11 @@ function paintPrintedPage(page, width, height, scale) {
   }
   const scaleDetail = image.classList.contains("detail-crop") ? 1.22 : 1;
   paintCoverImage(context, image, 0, 0, width, height, scaleDetail);
-  if (page.classList.contains("reader-art")) return canvas;
+  if (page.classList.contains("reader-art")) {
+    const previewFrame = page.querySelector(".reader-cover-preview");
+    if (previewFrame?.naturalWidth) paintCoverImage(context, previewFrame, 0, 0, width, height);
+    return canvas;
+  }
 
   const left = page.dataset.side === "left";
   const gutter = context.createLinearGradient(left ? width : 0, 0, left ? width * .9 : width * .1, 0);
@@ -139,28 +143,47 @@ function paintEditorial(context, page, width, height) {
   const detail = page.querySelector(".editorial-image");
   if (detail) paintCoverImage(context, detail, detail.offsetLeft, detail.offsetTop, detail.offsetWidth, detail.offsetHeight);
 
-  const caption = page.querySelector(".page-caption");
-  for (const element of caption.children) {
-    const style = getComputedStyle(element);
-    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
-    context.fillStyle = style.color;
-    context.textBaseline = "middle";
-    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
-    const x = caption.offsetLeft + element.offsetLeft;
-    let y = caption.offsetTop + element.offsetTop + lineHeight / 2;
-    const content = style.textTransform === "uppercase" ? element.textContent.toUpperCase() : element.textContent;
-    let line = "";
-    for (const word of content.trim().split(/\s+/)) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (line && context.measureText(candidate).width > element.offsetWidth + 1) {
-        context.fillText(line, x, y);
-        y += lineHeight;
-        line = word;
-      } else line = candidate;
+  const scrollTop = page.querySelector(".editorial-overview")?.scrollTop ?? 0;
+  function position(element) {
+    let x = 0;
+    let y = -scrollTop;
+    for (let box = element; box && box !== page; box = box.offsetParent) {
+      x += box.offsetLeft;
+      y += box.offsetTop;
     }
-    if (line) context.fillText(line, x, y);
+    return [x, y];
   }
+
+  for (const row of page.querySelectorAll(".experience-row + .experience-row")) {
+    const [left, y] = position(row);
+    const x = row.querySelector(".experience-year") ? left : position(row.querySelector(".experience-team"))[0];
+    context.fillStyle = getComputedStyle(row, "::before").backgroundColor;
+    context.fillRect(x, y, left + row.offsetWidth - x, 1);
+  }
+  for (const element of page.querySelectorAll(".page-caption > *, .experience-row p")) {
+    paintEditorialText(context, element, ...position(element));
+  }
+}
+
+function paintEditorialText(context, element, x, top) {
+  const style = getComputedStyle(element);
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+  context.fillStyle = style.color;
+  context.textBaseline = "middle";
+  const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+  let y = top + lineHeight / 2;
+  const content = style.textTransform === "uppercase" ? element.textContent.toUpperCase() : element.textContent;
+  let line = "";
+  for (const word of content.trim().split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > element.offsetWidth + 1) {
+      context.fillText(line, x, y);
+      y += lineHeight;
+      line = word;
+    } else line = candidate;
+  }
+  if (line) context.fillText(line, x, y);
 }
 
 function createPageCurl(book, leaf) {
