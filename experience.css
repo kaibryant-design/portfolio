@@ -35,6 +35,23 @@ body:not([data-view="book"]) {
   color: var(--ivory);
   font: 200 1rem/1.0625 var(--results);
 }
+.viewport-lens {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+}
+@supports (backdrop-filter: blur(1px)) and (mask-image: radial-gradient(black, transparent)) {
+  .viewport-lens {
+    backdrop-filter: blur(clamp(1.3px, .2vw, 2.5px));
+    /* 60% of the radius keeps the middle 60% of each axis clear. */
+    mask-image: radial-gradient(ellipse closest-side at center, transparent 60%,
+      rgb(0 0 0 / .16) 74%, rgb(0 0 0 / .5) 89%, black 100%);
+  }
+}
+@media (forced-colors: active) {
+  .viewport-lens { display: none; }
+}
 body::after {
   position: fixed;
   z-index: 20;
@@ -56,7 +73,7 @@ body::after {
 }
 .site-header {
   position: fixed;
-  z-index: 5;
+  z-index: 6;
   inset: max(calc(var(--rail) - 15px), env(safe-area-inset-top)) var(--rail) auto;
   display: grid;
   grid-template-columns: var(--grid-columns);
@@ -96,7 +113,8 @@ body[data-view="book"] .portfolio { padding-top: 4.75rem; }
 .label-text { display: block; }
 .site-path-trail { display: none; }
 .site-path-trail .label-text { display: flex; align-items: center; gap: 8px; }
-body[data-view="index"] .site-path-trail { display: block; }
+body[data-view="index"] .site-header:not([data-index-entry-nav]) .site-path-trail,
+.site-header[data-index-entry-nav="index"] .site-path-trail { display: block; }
 .site-path-trail [aria-current="page"],
 .site-path .wordmark:is([aria-current="page"], :hover) .label-text,
 .navigation :is(a[aria-current="page"], a:hover, button:hover) .label-text {
@@ -148,6 +166,67 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   pointer-events: none;
   filter: drop-shadow(3px 11px 13px rgb(0 0 0 / .76))
     drop-shadow(0 0 1px rgb(238 238 238 / .15));
+}
+.hero-scan-stack::before, .hero-scan-stack::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  border: 1px solid rgb(250 246 232 / .4);
+  box-shadow: 1px 3px 6px rgb(0 0 0 / .36);
+  filter: brightness(var(--back-paper-tone, 1));
+  transition: filter 200ms ease-out;
+}
+.hero-scan-stack::before {
+  z-index: -2;
+  inset: 1.45% .9% -.65% 4.7%;
+  rotate: 2.65deg;
+  background: url("./editorial-grain.png") repeat 0 0 / 88px 88px,
+    linear-gradient(155deg, #e5dfcf, #eae5d6 55%, #d5cdbb);
+}
+.hero-scan-stack::after {
+  z-index: -1;
+  inset: .25% 2.95% 1.1% 2.85%;
+  rotate: 1.3deg;
+  background: url("./editorial-grain.png") repeat 31px 14px / 88px 88px,
+    linear-gradient(172deg, #eee9dc, #f1ecdf 45%, #ddd6c4);
+}
+.hero-clip {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 200ms ease-out;
+}
+.hero-clip--paper {
+  top: 80.5%;
+  left: 3.4%;
+  height: 10.6%;
+  aspect-ratio: 103 / 392;
+  rotate: -64deg;
+  filter: brightness(var(--paper-clip-tone, 1)) drop-shadow(1px 2px 2px rgb(0 0 0 / .35));
+}
+.hero-clip--paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Stop the rear wire where it passes under the outer paper edge. */
+  clip-path: polygon(0 0, 100% 0, 100% 8.9%, 86% 10.9%, 86% 74%,
+    100% 74%, 100% 100%, 0 100%);
+}
+.hero-clip--binder {
+  top: -.8%;
+  left: 83%;
+  width: 8.3%;
+  height: auto;
+  rotate: 2.1deg;
+  filter: brightness(var(--back-paper-tone, 1)) drop-shadow(1px 2px 2px rgb(0 0 0 / .4));
+}
+.hero-scan-stack:has(.scan-piece:not(.scan-piece--projects) .scan-hotspot:is(:hover, :focus-visible)) {
+  --back-paper-tone: .62;
+}
+.hero-scan-stack:has(.scan-piece:not(.scan-piece--address) .scan-hotspot:is(:hover, :focus-visible)) {
+  --paper-clip-tone: .62;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hero-scan-stack {
@@ -227,6 +306,20 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   touch-action: none;
 }
 .index-entry-mask { position: absolute; inset: 0; background: var(--ink); }
+.index-entry-sheet {
+  position: absolute;
+  inset: 0;
+  transform-origin: 15% 18%;
+  background: var(--ink);
+  outline: 1px solid rgb(238 238 238 / .17);
+  box-shadow: 0 24px 54px rgb(0 0 0 / .62);
+}
+.index-entry-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.site-header[data-index-entry-nav] { z-index: 11; }
 [data-arrive] { animation: arrive 450ms ease-out both; animation-delay: calc(var(--arrival) * 65ms); }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 
@@ -239,7 +332,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
 }
 .index-heading, .index-preview {
   position: sticky;
-  z-index: 1;
+  z-index: 6;
   top: 50dvh;
   transform: translateY(-50%);
 }
@@ -274,6 +367,8 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
 .index-item:nth-child(4n + 2) { width: 89%; }
 .index-item:nth-child(4n) { width: 66%; }
 .index-caption {
+  position: relative;
+  z-index: 6;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -324,6 +419,17 @@ body[data-view="reader"] { overflow: hidden; }
   top: 0;
   left: 0;
   perspective: 5300px;
+}
+/* Let live captions sit above the lens. The turning sheet still uses the book's 3D context. */
+.is-reader:not(.reader-resizing) .binder:not([data-busy]) {
+  transform: none;
+  perspective: none;
+}
+.is-reader:not(.reader-resizing) .binder:not([data-busy]) .reader-editorial {
+  isolation: auto;
+}
+.is-reader:not(.reader-resizing) .binder:not([data-busy]) .reader-editorial .page-caption {
+  z-index: 6;
 }
 .portfolio.is-reader.reader-resizing { position: fixed; inset: 0; z-index: 12; }
 .reader-resizing .reader-bar { visibility: hidden; }
@@ -427,12 +533,14 @@ body[data-view="reader"] { overflow: hidden; }
   .index-list { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0 0 max(calc(var(--rail) + 12px), calc(50dvh - var(--cover-height) / 2)); }
   .index-item:nth-child(n) { width: 100%; }
   .index-preview { display: none; }
-  body[data-view="index"] .site-header { background: var(--ink); box-shadow: 0 -12px var(--ink); }
+  body[data-view="index"] .site-header:not([data-index-entry-nav]) { background: var(--ink); box-shadow: 0 -12px var(--ink); }
   .is-reader .book-stage { --reader-page-width: 100vw; }
   .reader-editorial .page-caption { top: calc(var(--reader-top) + 44px + var(--rail)); }
   .editorial-image { width: min(62%, 285px); }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-arrive] { animation: none; }
-  .scan-shade { transition: none; }
+  .scan-shade, .hero-clip, .hero-scan-stack::before, .hero-scan-stack::after {
+    transition: none;
+  }
 }

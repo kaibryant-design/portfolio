@@ -176,7 +176,7 @@ heroScan.addEventListener("pointermove", event => {
 });
 heroScan.addEventListener("pointerleave", resetScanPosition);
 
-async function transitionProjectIndex(returning) {
+function transitionProjectIndex(returning) {
   resetScanPosition();
   cancelIndexSnap();
   if (reduceMotion.matches || typeof indexView.animate !== "function") {
@@ -184,6 +184,134 @@ async function transitionProjectIndex(returning) {
     return;
   }
 
+  const transition = new URLSearchParams(location.search).get("index-transition");
+  if (transition === "fade") {
+    fadeProjectIndex(returning);
+  } else {
+    stackProjectIndex(returning, transition);
+  }
+}
+
+async function stackProjectIndex(returning, transition) {
+  const indexScroll = returning ? window.scrollY : history.state?.indexScroll || 0;
+  const scene = document.createElement("div");
+  scene.className = "index-entry";
+  scene.setAttribute("aria-hidden", "true");
+  scene.addEventListener("wheel", event => event.preventDefault(), { passive: false });
+
+  const sheet = document.createElement("div");
+  sheet.className = "index-entry-sheet";
+  const viewport = document.createElement("div");
+  viewport.className = "index-entry-viewport";
+  sheet.append(viewport);
+  scene.append(sheet);
+  document.body.append(scene);
+
+  function stageNav(showingIndex) {
+    header.dataset.indexEntryNav = showingIndex ? "index" : "home";
+    const [current, other] = showingIndex ? [projectsLink, homeLink] : [homeLink, projectsLink];
+    current.setAttribute("aria-current", "page");
+    other.removeAttribute("aria-current");
+  }
+  stageNav(returning);
+  home.hidden = indexView.hidden = false;
+  home.inert = header.inert = indexView.inert = true;
+  viewport.append(indexView);
+  viewport.scrollTop = indexScroll;
+  previewCenteredProject();
+  heroScan.getAnimations().find(animation => animation.animationName === "arrive")?.finish();
+
+  const animations = [];
+  const entry = {
+    cancel() {
+      for (const animation of animations) animation.cancel();
+      work.before(indexView);
+      scene.remove();
+      delete header.dataset.indexEntryNav;
+      home.inert = header.inert = indexView.inert = false;
+    }
+  };
+  indexEntry = entry;
+
+  const labels = header.querySelectorAll(".label-text");
+  const comparison = transition === "settle" || transition === "smooth";
+  const previousDuration = 960;
+  const totalDuration = comparison ? previousDuration : 900;
+  const startTime = document.timeline.currentTime;
+  function startTrack(element, frames, timing) {
+    const animation = element.animate(frames, timing);
+    animation.startTime = startTime;
+    animations.push(animation);
+    return animation;
+  }
+
+  function play(element, frames, start, duration, easing = "linear") {
+    return startTrack(element, frames, {
+      duration, easing, fill: "both",
+      direction: returning ? "reverse" : "normal",
+      delay: returning ? totalDuration - start - duration : start
+    });
+  }
+
+  try {
+    const heroFade = [
+      { translate: "0 0", opacity: 1 },
+      { translate: "0 26px", opacity: 0 }
+    ];
+    const raised = { transform: "perspective(1600px) translate(23vw, 126%) rotate(-8deg) rotateX(-8deg) scale(.94)" };
+    const flat = { transform: "perspective(1600px) translate(0, 0) rotate(0deg) rotateX(0deg) scale(1)" };
+    if (comparison) {
+      play(home, heroFade, 230, 490, "cubic-bezier(.35,.12,.4,1)");
+    } else {
+      startTrack(home, returning ? [...heroFade].reverse() : heroFade, {
+        delay: returning ? 115 : 170,
+        duration: returning ? totalDuration - 115 : 490,
+        easing: returning ? "cubic-bezier(.28,.4,.54,1)" : "cubic-bezier(.35,.12,.4,1)",
+        fill: "both"
+      });
+    }
+
+    if (transition === "settle") {
+      play(sheet, [
+        { ...raised, easing: "cubic-bezier(.35,.06,.55,1)" },
+        { transform: "perspective(1600px) translate(3vw, 10%) rotate(-3deg) rotateX(-3deg) scale(.99)",
+          offset: .72, easing: "cubic-bezier(.18,.68,.24,1)" },
+        flat
+      ], 105, 855);
+    } else if (transition === "smooth") {
+      play(sheet, [raised, flat], 105, 855, "cubic-bezier(.33,.1,.55,.92)");
+    } else {
+      startTrack(sheet, returning ? [flat, raised] : [raised, flat], {
+        delay: returning ? 0 : 38,
+        duration: returning ? 875 : totalDuration - 38,
+        easing: returning ? "cubic-bezier(.26,.52,.49,1)" : "cubic-bezier(.27,.41,.57,1)",
+        fill: "both"
+      });
+    }
+
+    // Switch the breadcrumb while every label is outside its clipping frame.
+    for (const [order, label] of labels.entries()) {
+      play(label, [
+        { translate: "0 0", offset: (24 * order) / previousDuration, easing: "cubic-bezier(.48,.04,.72,1)" },
+        { translate: "0 -135%", offset: (190 + 24 * order) / previousDuration, easing: "step-end" },
+        { translate: "0 135%", offset: (535 + 24 * order) / previousDuration, easing: "cubic-bezier(.22,.66,.23,1)" },
+        { translate: "0 0", offset: (795 + 24 * order) / previousDuration },
+        { translate: "0 0", offset: 1 }
+      ], 0, totalDuration);
+    }
+    const navHandoff = totalDuration * 405 / previousDuration;
+    const handoff = startTrack(header, [], { duration: returning ? totalDuration - navHandoff : navHandoff });
+    await handoff.finished;
+    if (indexEntry !== entry) return;
+    stageNav(!returning);
+    await Promise.all(animations.map(animation => animation.finished));
+  } catch (error) {
+    if (indexEntry === entry && error.name !== "AbortError") console.warn("Could not stack the project index.", error);
+  }
+  if (indexEntry === entry) renderRoute();
+}
+
+async function fadeProjectIndex(returning) {
   const scene = document.createElement("div");
   scene.className = "index-entry";
   scene.setAttribute("aria-hidden", "true");
