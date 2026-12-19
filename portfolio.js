@@ -63,6 +63,7 @@ let indexEntry = null;
 let motion = null;
 let drag = null;
 let swipe = null;
+let readerWheel = null;
 let curl = null;
 let suppressPageClick = false;
 
@@ -384,6 +385,7 @@ function setView(view) {
 function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = false } = {}) {
   cancelIndexSnap();
   finishMotion();
+  readerWheel = null;
   if (!keepIndexEntry) {
     indexEntry?.cancel();
     indexEntry = null;
@@ -532,6 +534,41 @@ work.addEventListener("keydown", event => {
   }
 });
 
+function readerIsZoomed() {
+  return (window.visualViewport?.scale ?? 1) > 1.01;
+}
+
+function syncReaderZoom() {
+  binder.classList.toggle("reader-zoomed", readerIsZoomed());
+}
+
+window.visualViewport?.addEventListener("resize", syncReaderZoom);
+syncReaderZoom();
+
+work.addEventListener("wheel", event => {
+  if (!currentProject || !showingBook || readerReveal || work.inert ||
+      event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
+      readerIsZoomed() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  event.preventDefault();
+
+  const direction = Math.sign(event.deltaY);
+  if (readerWheel?.direction !== direction || event.timeStamp - readerWheel.time > 170) {
+    readerWheel = { direction, time: event.timeStamp, distance: 0, handled: false };
+  }
+  readerWheel.time = event.timeStamp;
+  // Consume the rest of a trackpad gesture, including any momentum during the turn.
+  if (motion || drag || swipe) readerWheel.handled = true;
+  if (readerWheel.handled) return;
+
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 18 :
+    event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? work.clientHeight : 1;
+  readerWheel.distance += Math.abs(event.deltaY) * unit;
+  if (readerWheel.distance < 48) return;
+
+  readerWheel.handled = true;
+  if (!isPastBookEnd(direction)) turn(direction);
+}, { passive: false });
+
 function startDrag(direction, origin, bounds) {
   const turnData = prepareTurn(direction);
   if (!turnData) return;
@@ -542,27 +579,32 @@ function startDrag(direction, origin, bounds) {
 }
 
 binder.addEventListener("pointerdown", event => {
+  const vertical = Boolean(currentProject) && event.pointerType === "touch";
   if (!event.isPrimary || event.button !== 0 || !event.target.closest(".page-turn-zone") ||
-      !showingBook || motion || drag || swipe) return;
+      !showingBook || motion || drag || swipe || (vertical && readerIsZoomed())) return;
   suppressPageClick = false;
   const bounds = binder.getBoundingClientRect();
   const distance = event.clientX - bounds.left;
   const edge = Math.min(52, bounds.width * .16);
   const direction = distance < edge ? -1 : distance > bounds.width - edge ? 1 : 0;
   swipe = { x: event.clientX, y: event.clientY, id: event.pointerId, direction,
-    singlePage: narrow.matches, moved: false };
+    singlePage: narrow.matches, vertical, verticalLocked: false, moved: false };
 });
 
-function swipeDirection(event, origin, threshold) {
+function swipeDirection(event, origin, threshold, vertical = false) {
   const x = event.clientX - origin.x;
   const y = event.clientY - origin.y;
-  if (Math.abs(x) < threshold || Math.abs(x) <= Math.abs(y) * 1.2) return 0;
-  return x < 0 ? 1 : -1;
+  const distance = vertical ? y : x;
+  const cross = vertical ? x : y;
+  if (Math.abs(distance) < threshold || Math.abs(distance) <= Math.abs(cross) * 1.2) return 0;
+  return distance < 0 ? 1 : -1;
 }
 
 window.addEventListener("pointermove", event => {
   if (swipe?.id === event.pointerId) {
     if (Math.hypot(event.clientX - swipe.x, event.clientY - swipe.y) >= 10) swipe.moved = true;
+    if (swipe.vertical && swipeDirection(event, swipe, 10, true)) swipe.verticalLocked = true;
+    if (swipe.verticalLocked) return;
     const direction = swipeDirection(event, swipe, 10);
     if (!direction || (!swipe.singlePage && direction !== swipe.direction) ||
         reduceMotion.matches || isPastBookEnd(direction)) return;
@@ -610,11 +652,12 @@ function animateProgress(turnData, destination, duration, ease, done) {
 function settleDrag(event, cancelled = false) {
   if (swipe?.id === event.pointerId) {
     const threshold = binder.clientWidth * (swipe.singlePage ? .55 : .5) * .60;
-    const direction = swipeDirection(event, swipe, threshold);
-    const followsEdge = swipe.singlePage || direction === swipe.direction;
+    const vertical = swipe.vertical ? swipeDirection(event, swipe, 48, true) : 0;
+    const direction = vertical || (swipe.verticalLocked ? 0 : swipeDirection(event, swipe, threshold));
+    const followsEdge = vertical || swipe.singlePage || direction === swipe.direction;
     suppressPageClick = swipe.moved || Boolean(direction);
     swipe = null;
-    if (!cancelled && direction && followsEdge) turn(direction);
+    if (!cancelled && direction && followsEdge && (!vertical || !isPastBookEnd(direction))) turn(direction);
     return;
   }
   if (drag?.id !== event.pointerId) return;
