@@ -21,6 +21,76 @@ const projects = [
       previewFrames: Array.from({ length: 12 }, (_, index) =>
         `email-preview/${String(index + 2).padStart(2, "0")}.webp`)
     },
+    caseStudies: [{
+      intro: {
+        title: "Making supplement emails easier to read",
+        copy: "Vitaminesperpost.nl is a Dutch supplement retailer with a catalogue of 800+ products.",
+        impact: "I created the master template, lifecycle flows, and campaigns, giving product education, restocks, and promotions a consistent visual language.",
+        figures: [{ image: "botticelli.webp", position: "55% 38%", caption: "Back in stock", hideCaption: true, alt: "" }]
+      },
+      approach: {
+        studioTerritory: "vitaminesperpost",
+        title: "Design approach",
+        copy: "The master template gave campaigns and lifecycle flows a shared structure, with room to change the order and depth of the content for each send. I used clear headings and short sections to keep product information easy to scan, then placed supporting details, customer testimonials, and calls to action where they were most useful to the reader.",
+        figures: [{ image: "jacometto.webp", position: "49% 37%", caption: "Product education", hideCaption: true, alt: "" }]
+      }
+    }, {
+      layout: "image-led",
+      intro: {
+        title: "A visual language for MUSE’s emails",
+        copy: "MUSE Cosmetics is a premium Bulgarian skincare brand with an Instagram audience of over\u200260,000. Its founder, Stefani Krasteva, was featured by Forbes Bulgaria.",
+        figures: [{ image: "barocci.webp", position: "31% 42%", alt: "" }]
+      },
+      approach: {
+        studioTerritory: "muse",
+        title: "Design approach",
+        copy: [
+          "I led the email art direction and designed layouts across lifecycle flows and campaigns, giving the brand a consistent look across every message.",
+          "I wanted MUSE’s emails to feel like a continuation of the conversation MUSE already had with its community. I kept the art direction clean and editorial, giving each product room to show where it could fit into someone’s routine. Offers supported the message and stayed secondary to the product story."
+        ],
+        figures: [{ image: "monet.webp", position: "70% 50%", alt: "" }]
+      }
+    }, {
+      layout: "offset-images",
+      intro: {
+        title: "Bringing the track into the inbox",
+        copy: "Motocross4U is a Northern Irish motocross retailer and official Revvi dealer. The brand backed a youth race team that competed in the 2025 Ulster Club Championship.",
+        impact: "The goal was to bring Motocross4U’s trackside identity into the inbox. I was responsible for taking that idea from visual direction through to the final layouts for lifecycle flows and campaigns.",
+        figures: [{ image: "barocci.webp", position: "69% 61%", alt: "" }]
+      },
+      approach: {
+        studioTerritory: "motocross4u",
+        title: "Design approach",
+        copy: "The creative put young riders at the centre of the story. The pace and energy came from youth motocross, so the bikes felt like a way into the sport. From that first impression, parents had a clear path to see who each bike was for and what gear went with it.",
+        figures: [{ image: "coastal-cover.webp", position: "50% 59%", alt: "" }]
+      }
+    }, {
+      layout: "paired-images",
+      intro: {
+        title: "An email system built around 3D imagery",
+        copy: "AC Products is a 3D-printing specialist with Dutch and German storefronts and a catalogue of more than 900 products. It serves hobbyists, businesses, and schools, and is listed by Polymaker as a Dutch reseller.",
+        figures: [{ image: "barocci.webp", position: "61% 56%", alt: "" }]
+      },
+      approach: {
+        studioTerritory: "ac-products",
+        title: "Design approach",
+        copy: "I shaped the email art direction around vibrant, immersive 3D imagery and carried it through the full set of lifecycle flows and campaigns. The goal was to create a reusable design system so future designers could extend that visual direction across new emails and flows.",
+        figures: [
+          { image: "botticelli.webp", position: "58% 38%", alt: "" },
+          { image: "monet.webp", position: "78% 66%", alt: "" }
+        ]
+      }
+    }],
+    studioWallPreview: {
+      title: "A wider view of the work",
+      copy: "The projects in this book are a selection of my email work. On the Studio Wall, you’ll find more campaigns and lifecycle flows from brands beyond these pages.",
+      impact: "For the past two and a half years, I’ve designed emails for multiple e-commerce brands as part of my day-to-day work. The collection lets you see how the art direction changes from one brand to the next, from the imagery and typography to the way each email is laid out.",
+      figures: [
+        { image: "jacometto.webp", position: "49% 37%", alt: "" },
+        { image: "barocci.webp", position: "68% 63%", alt: "" },
+        { image: "monet.webp", position: "76% 58%", alt: "" }
+      ]
+    },
     alt: "Renaissance portrait of a woman in a white head covering",
     summary: "A study in how an intimate crop and a restrained palette can shape a first impression. The pale fabric, distant landscape and space in front of the subject’s gaze give the portrait its quiet tension.",
     note: "The profile, pale head covering and distant landscape each hold a different amount of space. Cropping closer makes the face immediate; pulling back gives the gaze somewhere to go.",
@@ -75,8 +145,9 @@ const pageTemplate = document.querySelector("#project-page-template");
 const narrow = matchMedia("(max-width: 660px)");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const overviewSize = new ResizeObserver(() => {
-  const overview = pages.querySelector(".editorial-overview");
-  if (overview) overview.toggleAttribute("data-overflow", overview.scrollHeight > overview.clientHeight);
+  for (const overview of pages.querySelectorAll(".editorial-overview")) {
+    overview.toggleAttribute("data-overflow", overview.scrollHeight > overview.clientHeight);
+  }
 });
 
 let currentPage = 0;
@@ -107,13 +178,34 @@ function readerHash(project, index) { return caseHash(project) + (index ? `/${in
 
 function makeReaderSheets(project) {
   const [x] = project.position.split(" ");
+  const details = project.caseStudies?.flatMap(({ intro, approach, layout }, index) => {
+    const introOnRight = index % 4 >= 2;
+    const introSheet = { kind: "editorial", caseLayout: "intro", layout, ...intro };
+    const approachSheet = { kind: "editorial", caseLayout: "approach", layout, ...approach };
+    return introOnRight && !narrow.matches ? [approachSheet, introSheet] : [introSheet, approachSheet];
+  }) ?? [
+    { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true },
+    { kind: "editorial", title: "What stands out", copy: project.note,
+      detailImage: project.image, detailPosition: project.position }
+  ];
+  if (project.studioWallPreview) {
+    const { figures, ...copy } = project.studioWallPreview;
+    details.push({
+      kind: "editorial", caseLayout: "intro", layout: "collection", studioWallCta: true,
+      ...copy, figures: narrow.matches ? figures : undefined
+    });
+    if (!narrow.matches) {
+      details.push({
+        kind: "editorial", caseLayout: "approach", layout: "collection",
+        title: "Studio Wall preview", figures
+      });
+    }
+  }
   return [
     { ...project, ...project.cover, kind: "art" },
     { kind: "editorial", title: project.title, copy: project.summary,
       detailImage: project.image, detailPosition: `${x} 66%`, readStory: true, ...project.overview },
-    { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true },
-    { kind: "editorial", title: "What stands out", copy: project.note,
-      detailImage: project.image, detailPosition: project.position }
+    ...details
   ];
 }
 
@@ -152,6 +244,27 @@ function makeEditorialExperience(entries) {
   return list;
 }
 
+function makeCaseFigures(figures) {
+  const group = document.createElement("div");
+  group.className = "case-figures";
+  for (const artwork of figures) {
+    const figure = document.createElement("figure");
+    const image = document.createElement("img");
+    image.src = `./${artwork.image}`;
+    image.alt = artwork.alt;
+    image.style.objectPosition = artwork.position;
+    image.draggable = false;
+    if (artwork.caption && !artwork.hideCaption) {
+      const label = document.createElement("figcaption");
+      label.textContent = artwork.caption;
+      figure.append(label);
+    }
+    figure.append(image);
+    group.append(figure);
+  }
+  return group;
+}
+
 function makePage(project, side, decoration = false) {
   const page = pageTemplate.content.firstElementChild.cloneNode(true);
   const image = page.querySelector("img");
@@ -170,10 +283,13 @@ function makePage(project, side, decoration = false) {
   const link = page.querySelector("a");
   if (project.kind === "editorial") {
     page.classList.add("reader-editorial");
-    const copy = document.createElement("p");
-    copy.className = "editorial-copy";
-    copy.textContent = project.copy;
-    link.replaceWith(copy);
+    for (const text of [project.copy ?? ""].flat()) {
+      const copy = document.createElement("p");
+      copy.className = "editorial-copy";
+      copy.textContent = text;
+      caption.insertBefore(copy, link);
+    }
+    link.remove();
     if (project.readStory) {
       const read = document.createElement("button");
       read.type = "button";
@@ -183,10 +299,39 @@ function makePage(project, side, decoration = false) {
       if (decoration) read.tabIndex = -1;
       caption.append(read);
     }
-    if (project.experience) {
+    if (project.experience || project.caseLayout) {
       surface = document.createElement("div");
       surface.className = "editorial-overview";
-      surface.append(caption, makeEditorialExperience(project.experience));
+      surface.append(caption);
+      if (project.experience) surface.append(makeEditorialExperience(project.experience));
+      if (project.caseLayout) {
+        page.classList.add(`case-${project.caseLayout}`);
+        if (project.layout) page.classList.add(`case-${project.layout}`);
+        const figures = project.figures && makeCaseFigures(project.figures);
+        if (project.impact) {
+          const impact = document.createElement("p");
+          impact.className = "editorial-copy case-impact";
+          impact.textContent = project.impact;
+          caption.append(impact);
+        }
+        if (project.studioTerritory || project.studioWallCta) {
+          const studioLink = document.createElement("a");
+          studioLink.href = project.studioTerritory ? `#studio-wall/${project.studioTerritory}` : "#studio-wall";
+          studioLink.className = "case-link";
+          studioLink.dataset.studioWall = "";
+          studioLink.textContent = "View Studio Wall →";
+          if (decoration) studioLink.tabIndex = -1;
+          caption.append(studioLink);
+        }
+        if (figures && project.caseLayout === "intro" && project.impact) {
+          const footer = document.createElement("div");
+          footer.className = "case-footer";
+          footer.append(figures);
+          surface.append(footer);
+        } else if (figures) {
+          surface.append(figures);
+        }
+      }
       page.append(surface);
     } else {
       const detail = document.createElement("img");
@@ -229,7 +374,47 @@ function makePage(project, side, decoration = false) {
       surface.insertBefore(button, caption);
     }
   }
+  if (project.kind === "editorial" && !project.copy) {
+    page.setAttribute("aria-label", project.title);
+    caption.remove();
+  }
   return page;
+}
+
+function syncReaderBackContrast() {
+  if (readerBar.hidden || binder.hasAttribute("data-busy")) return;
+  const image = pages.firstElementChild?.querySelector(".reader-art .page-image");
+  returnLink.toggleAttribute("data-on-dark", Boolean(image));
+  if (!image?.naturalWidth) return;
+
+  const art = image.getBoundingClientRect();
+  const link = returnLink.getBoundingClientRect();
+  if (!art.width || !link.width) return;
+  const lineHeight = parseFloat(getComputedStyle(returnLink).lineHeight);
+  const [x, y] = image.style.objectPosition.split(" ").map(part => parseFloat(part) / 100);
+  const scale = Math.max(art.width / image.naturalWidth, art.height / image.naturalHeight);
+  const left = art.left + (art.width - image.naturalWidth * scale) * x;
+  const top = art.top + (art.height - image.naturalHeight * scale) * y;
+
+  const sample = document.createElement("canvas");
+  sample.width = 12;
+  sample.height = 4;
+  const context = sample.getContext("2d");
+  if (!context) return;
+  try {
+    context.drawImage(image, (link.left - left) / scale,
+      (link.top + (link.height - lineHeight) / 2 - top) / scale,
+      link.width / scale, lineHeight / scale, 0, 0, sample.width, sample.height);
+    const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+    const linear = byte => byte <= 10 ? byte / 3294.6 : ((byte / 255 + .055) / 1.055) ** 2.4;
+    let luminance = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      luminance += .2126 * linear(pixels[i]) + .7152 * linear(pixels[i + 1]) + .0722 * linear(pixels[i + 2]);
+    }
+    returnLink.toggleAttribute("data-on-dark", luminance / (sample.width * sample.height) < .179);
+  } catch {
+    // An unreadable image keeps the artwork's default light link.
+  }
 }
 
 function renderPages(index = currentPage) {
@@ -237,7 +422,8 @@ function renderPages(index = currentPage) {
   overviewSize.disconnect();
   pages.replaceChildren(...visibleProjects(index).map((project, offset) =>
     makePage(project, narrow.matches || offset ? "right" : "left")));
-  for (const box of pages.querySelectorAll(".editorial-overview, .editorial-overview .page-caption, .editorial-experience")) {
+  syncReaderBackContrast();
+  for (const box of pages.querySelectorAll(".editorial-overview, .editorial-overview > :not(.page-turn-zone)")) {
     overviewSize.observe(box);
   }
   const frames = currentProject?.cover?.previewFrames;
@@ -251,6 +437,7 @@ function renderPages(index = currentPage) {
     frame: poster.parentElement.querySelector(".reader-cover-preview")
   };
   readerCoverPreview = preview;
+  if (!pausedReaderCover?.manual) pausedReaderCover = null;
   previewToggle.textContent = pausedReaderCover ? "Play preview" : "Pause preview";
   previewToggle.hidden = false;
   if (!pausedReaderCover && !document.hidden) scheduleReaderCoverFrame(preview, 1050);
@@ -289,13 +476,12 @@ function clearReaderCoverTimer(preview) {
   preview.pending = null;
 }
 
-function pauseReaderCoverPreview() {
+function pauseReaderCoverPreview({ manual = true } = {}) {
   const preview = readerCoverPreview;
-  if (!preview || pausedReaderCover) return false;
+  if (!preview || pausedReaderCover) return;
   clearReaderCoverTimer(preview);
-  pausedReaderCover = { index: preview.index, frame: preview.frame };
+  pausedReaderCover = { index: preview.index, frame: preview.frame, manual };
   previewToggle.textContent = "Play preview";
-  return true;
 }
 
 function resumeReaderCoverPreview(delay) {
@@ -449,7 +635,7 @@ function prepareTurn(direction) {
   const returning = singlePage && direction < 0;
   const focusedPage = pages.contains(document.activeElement) ? document.activeElement : null;
   const restoreFocus = focusedPage?.dataset.pageTurn ?? Boolean(focusedPage);
-  const resumeCoverOnCancel = pauseReaderCoverPreview();
+  pauseReaderCoverPreview({ manual: false });
   const leaf = bookLeaf(singlePage ? 1 : direction);
   const movingSide = singlePage || direction > 0 ? "right" : "left";
   const movingOffset = !singlePage && direction > 0 ? 1 : 0;
@@ -468,7 +654,7 @@ function prepareTurn(direction) {
   // On a single page, going back lays the incoming sheet over the current one.
   if (returning) leaf.style.transform = `rotateY(${end}deg)`;
   else pages.children[movingOffset].replaceWith(makePage(bookPages()[target + movingOffset], movingSide));
-  return { target, leaf, restoreFocus, end, returning, resumeCoverOnCancel };
+  return { target, leaf, restoreFocus, end, returning };
 }
 
 function completeTurn(target, restoreFocus) {
@@ -530,7 +716,11 @@ function setView(view) {
   }
 }
 
-function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = false } = {}) {
+function renderRoute({
+  focus = true, keepIndexVisible = false, keepIndexEntry = false,
+  keepStudioWallVisible = false, restoreStudioOrigin = false
+} = {}) {
+  cancelStudioWallTransition();
   cancelIndexSnap();
   finishMotion();
   readerWheel = null;
@@ -548,6 +738,7 @@ function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = 
   const project = route && projects.find(item => item.id === route[1]);
   const priorView = document.body.dataset.view;
   const reading = Boolean(project);
+  const wallTerritory = studioWallTerritory(hash);
   const readerName = project && (project.overview?.title ?? project.title);
   const browsing = hash === "#index";
   const legacy = /^#work(?:\/(\d+))?$/.exec(hash);
@@ -555,22 +746,30 @@ function renderRoute({ focus = true, keepIndexVisible = false, keepIndexEntry = 
   if (nextProject !== currentProject) pausedReaderCover = null;
   currentProject = nextProject;
   readerSheets = project ? makeReaderSheets(project) : [];
-  setView(browsing || keepIndexVisible ? "index" : reading ? "reader" : legacy ? "book" : "home");
-  home.hidden = Boolean(reading || browsing || legacy);
+  setView(wallTerritory ? "studio-wall" : browsing || keepIndexVisible ? "index" : reading ? "reader" : legacy ? "book" : "home");
+  home.hidden = Boolean(reading || browsing || legacy || wallTerritory);
   indexView.hidden = !browsing && !keepIndexVisible;
-  header.hidden = reading && !keepIndexVisible;
+  header.hidden = Boolean(wallTerritory || (reading && !keepIndexVisible));
   work.hidden = !reading && !legacy;
+  studioWall.hidden = !wallTerritory && !keepStudioWallVisible;
   work.classList.toggle("is-reader", reading);
   readerBar.hidden = !reading;
   document.title = project ? `${readerName} — Working Drafts` :
+    wallTerritory ? "Studio Wall — Working Drafts" :
     browsing ? "Project index — Working Drafts" : "Kai — Working Drafts";
 
+  if (wallTerritory) {
+    setBookState(false, 0);
+    showStudioWall(wallTerritory, { focus, reposition: priorView !== "studio-wall" });
+    return;
+  }
   if (reading) {
     readerTitle.textContent = readerName;
     returnLink.href = history.state?.backTo || "#index";
     returnLink.textContent = returnLink.hash.startsWith("#work") ? "← Back to book" : "← Project index";
     setBookState(true, route[2] ? Number(route[2]) - 1 : 0, true);
     if (!keepIndexVisible) window.scrollTo(0, 0);
+    if (restoreStudioOrigin && restoreFromStudioWall(focus)) return;
     if (focus) returnLink.focus({ preventScroll: true });
     return;
   }
@@ -626,6 +825,11 @@ function closeProject() {
 
 function routeFromLocation() {
   const view = document.body.dataset.view;
+  const wallTerritory = studioWallTerritory();
+  if (wallTerritory || view === "studio-wall" || studioWallTransition) {
+    transitionStudioWall(wallTerritory);
+    return;
+  }
   if (!indexEntry && !readerReveal) {
     const openingIndex = view === "home" && location.hash === "#index";
     const returningHome = view === "index" && (!location.hash || location.hash === "#home");
@@ -643,6 +847,10 @@ function routeFromLocation() {
 }
 
 history.scrollRestoration = "manual";
+pages.addEventListener("load", event => {
+  if (event.target.matches(".page-image")) syncReaderBackContrast();
+}, true);
+window.addEventListener("resize", syncReaderBackContrast);
 cover.addEventListener("click", openBook);
 pages.addEventListener("click", event => {
   const button = event.target.closest("[data-page-turn]");
@@ -837,7 +1045,6 @@ function settleDrag(event, cancelled = false) {
     else {
       finishMotion();
       renderPages();
-      if (turnData.resumeCoverOnCancel) resumeReaderCoverPreview(800);
       restorePageFocus(turnData.restoreFocus);
     }
   });

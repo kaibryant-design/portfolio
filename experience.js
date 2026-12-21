@@ -205,6 +205,43 @@ heroScan.addEventListener("pointermove", event => {
 });
 heroScan.addEventListener("pointerleave", resetScanPosition);
 
+const paperStackDuration = 900;
+const paperStackFrames = [
+  {
+    transform: "perspective(1500px) translate3d(7vw, 110%, 145px) rotateX(25deg) rotateY(7deg) rotateZ(-6deg)",
+    boxShadow: "0 38px 62px rgb(0 0 0 / .2)",
+    easing: "cubic-bezier(.38,.07,.64,.58)",
+    offset: 0
+  },
+  {
+    transform: "perspective(1500px) translate3d(3vw, 56%, 84px) rotateX(19deg) rotateY(4deg) rotateZ(-3deg)",
+    boxShadow: "0 28px 46px rgb(0 0 0 / .38)",
+    easing: "cubic-bezier(.22,.37,.55,1)",
+    offset: .43
+  },
+  {
+    // Bring the upper edge to the surface first and let the rest of the sheet settle.
+    transform: "perspective(1500px) translate3d(.3vw, .7%, 4px) rotateX(7deg) rotateY(.6deg) rotateZ(-.3deg)",
+    boxShadow: "0 3px 10px rgb(0 0 0 / .42)",
+    easing: "cubic-bezier(.2,.5,.28,1)",
+    offset: .74
+  },
+  {
+    transform: "perspective(1500px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)",
+    boxShadow: "0 0 0 transparent",
+    offset: 1
+  }
+];
+
+function animatePaperStack(sheet, { returning, ...timing } = {}) {
+  return sheet.animate(paperStackFrames, {
+    duration: returning ? 790 : paperStackDuration,
+    direction: returning ? "reverse" : "normal",
+    fill: "both",
+    ...timing
+  });
+}
+
 function transitionProjectIndex(returning) {
   resetScanPosition();
   cancelIndexSnap();
@@ -265,7 +302,7 @@ async function stackProjectIndex(returning, transition) {
   const labels = header.querySelectorAll(".label-text");
   const comparison = transition === "settle" || transition === "smooth";
   const previousDuration = 960;
-  const totalDuration = comparison ? previousDuration : 900;
+  const totalDuration = comparison ? previousDuration : paperStackDuration;
   const startTime = document.timeline.currentTime;
   function startTrack(element, frames, timing) {
     const animation = element.animate(frames, timing);
@@ -287,8 +324,6 @@ async function stackProjectIndex(returning, transition) {
       { translate: "0 0", opacity: 1 },
       { translate: "0 26px", opacity: 0 }
     ];
-    const raised = { transform: "perspective(1600px) translate(23vw, 126%) rotate(-8deg) rotateX(-8deg) scale(.94)" };
-    const flat = { transform: "perspective(1600px) translate(0, 0) rotate(0deg) rotateX(0deg) scale(1)" };
     if (comparison) {
       play(home, heroFade, 230, 490, "cubic-bezier(.35,.12,.4,1)");
     } else {
@@ -300,23 +335,14 @@ async function stackProjectIndex(returning, transition) {
       });
     }
 
-    if (transition === "settle") {
-      play(sheet, [
-        { ...raised, easing: "cubic-bezier(.35,.06,.55,1)" },
-        { transform: "perspective(1600px) translate(3vw, 10%) rotate(-3deg) rotateX(-3deg) scale(.99)",
-          offset: .72, easing: "cubic-bezier(.18,.68,.24,1)" },
-        flat
-      ], 105, 855);
-    } else if (transition === "smooth") {
-      play(sheet, [raised, flat], 105, 855, "cubic-bezier(.33,.1,.55,.92)");
-    } else {
-      startTrack(sheet, returning ? [flat, raised] : [raised, flat], {
-        delay: returning ? 0 : 38,
-        duration: returning ? 875 : totalDuration - 38,
-        easing: returning ? "cubic-bezier(.26,.52,.49,1)" : "cubic-bezier(.27,.41,.57,1)",
-        fill: "both"
-      });
-    }
+    const stackTiming = comparison ? {
+      duration: 855,
+      delay: returning ? 0 : 105,
+      easing: transition === "smooth" ? "cubic-bezier(.33,.1,.55,.92)" : "linear"
+    } : {};
+    const stack = animatePaperStack(sheet, { returning, ...stackTiming });
+    stack.startTime = startTime;
+    animations.push(stack);
 
     // Switch the breadcrumb while every label is outside its clipping frame.
     for (const [order, label] of labels.entries()) {
@@ -504,7 +530,7 @@ async function animateReaderResize(resize, thumb, opening) {
   const pause = 145;
   const duration = travel.duration + pause + expand.duration;
   const copyBlocks = opening ? [] : [...pages.querySelectorAll(
-    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience")];
+    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience, .case-figures")];
   // Let the copy travel with the contracting spread while it fades.
   const copyLead = copyBlocks.length ? 70 : 0;
   const first = opening ? travel : expand;

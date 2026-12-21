@@ -140,9 +140,6 @@ function paintEditorial(context, page, width, height) {
   context.fillStyle = getComputedStyle(page).backgroundColor;
   context.fillRect(0, 0, width, height);
 
-  const detail = page.querySelector(".editorial-image");
-  if (detail) paintCoverImage(context, detail, detail.offsetLeft, detail.offsetTop, detail.offsetWidth, detail.offsetHeight);
-
   const scrollTop = page.querySelector(".editorial-overview")?.scrollTop ?? 0;
   function position(element) {
     let x = 0;
@@ -154,13 +151,16 @@ function paintEditorial(context, page, width, height) {
     return [x, y];
   }
 
+  for (const image of page.querySelectorAll(".editorial-image, .case-figures img")) {
+    paintCoverImage(context, image, ...position(image), image.offsetWidth, image.offsetHeight);
+  }
   for (const row of page.querySelectorAll(".experience-row + .experience-row")) {
     const [left, y] = position(row);
     const x = row.querySelector(".experience-year") ? left : position(row.querySelector(".experience-team"))[0];
     context.fillStyle = getComputedStyle(row, "::before").backgroundColor;
     context.fillRect(x, y, left + row.offsetWidth - x, 1);
   }
-  for (const element of page.querySelectorAll(".page-caption > *, .experience-row p")) {
+  for (const element of page.querySelectorAll(".page-caption > *, .experience-row p, .case-figures figcaption")) {
     paintEditorialText(context, element, ...position(element));
   }
 }

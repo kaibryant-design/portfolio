@@ -12,13 +12,14 @@
   <link rel="prefetch" href="./monet.webp" as="image">
   <link rel="preload" href="./Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="styles.css?v=be3177a3c3">
-  <link rel="stylesheet" href="experience.css?v=dd67561c8d">
-  <script src="page-curl.js?v=a35630dca8" defer></script>
-  <script src="portfolio.js?v=d67de4e160" defer></script>
-  <script src="experience.js?v=7ff3dfbe25" defer></script>
+  <link rel="stylesheet" href="experience.css?v=01a9eb4adc">
+  <link rel="stylesheet" href="studio-wall.css?v=39f24a3da0">
+  <script src="page-curl.js?v=9c370de38f" defer></script>
+  <script src="portfolio.js?v=0a61bca753" defer></script>
+  <script src="studio-wall.js?v=0d785fb9d2" defer></script>
+  <script src="experience.js?v=bab52fed1b" defer></script>
 </head>
 <body>
-  <div class="viewport-lens" aria-hidden="true"></div>
   <header class="site-header">
     <nav class="site-path" aria-label="Breadcrumb">
       <a class="wordmark" href="#home" aria-label="Kai, home">
@@ -106,6 +107,17 @@
       <span id="book-announcement" class="visually-hidden" role="status"></span>
     </section>
   </main>
+
+  <main class="studio-wall" id="studio-wall" aria-labelledby="studio-wall-title" hidden>
+    <h1 class="visually-hidden" id="studio-wall-title" tabindex="-1">Studio Wall</h1>
+    <div class="studio-wall-viewport" id="studio-wall-viewport" role="region" aria-label="Studio Wall gallery" tabindex="0">
+      <div class="studio-wall-canvas" id="studio-wall-canvas"></div>
+    </div>
+    <div class="viewport-lens studio-wall-lens" aria-hidden="true"></div>
+    <a class="studio-wall-return" id="studio-wall-return" href="#index">← Back to projects</a>
+  </main>
+
+  <div class="viewport-lens" aria-hidden="true"></div>
 
   <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
     <div class="info-top">

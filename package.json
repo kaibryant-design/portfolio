@@ -1,0 +1,7 @@
+{
+  "name": "portfolio2027",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 4174 --bind 127.0.0.1"
+  }
+}
