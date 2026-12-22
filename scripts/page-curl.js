@@ -151,8 +151,13 @@ function paintEditorial(context, page, width, height) {
     return [x, y];
   }
 
-  for (const image of page.querySelectorAll(".editorial-image, .case-figures img")) {
-    paintCoverImage(context, image, ...position(image), image.offsetWidth, image.offsetHeight);
+  const placeholder = page.querySelector(".case-preview-detail");
+  if (placeholder) {
+    context.fillStyle = getComputedStyle(placeholder).backgroundColor;
+    context.fillRect(...position(placeholder), placeholder.offsetWidth, placeholder.offsetHeight);
+  }
+  for (const image of page.querySelectorAll(".editorial-image, .case-figures img, .case-preview-detail img")) {
+    if (image.naturalWidth) paintCoverImage(context, image, ...position(image), image.offsetWidth, image.offsetHeight);
   }
   for (const row of page.querySelectorAll(".experience-row + .experience-row")) {
     const [left, y] = position(row);
@@ -160,7 +165,9 @@ function paintEditorial(context, page, width, height) {
     context.fillStyle = getComputedStyle(row, "::before").backgroundColor;
     context.fillRect(x, y, left + row.offsetWidth - x, 1);
   }
-  for (const element of page.querySelectorAll(".page-caption > *, .experience-row p, .case-figures figcaption")) {
+  for (const element of page.querySelectorAll(
+    ".page-caption:not(.visually-hidden) > :not(dl), .case-preview-meta :is(dt, dd), .experience-row p, .case-figures figcaption"
+  )) {
     paintEditorialText(context, element, ...position(element));
   }
 }

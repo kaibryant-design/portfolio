@@ -12,6 +12,12 @@ let indexScrolling = false;
 let indexTouching = false;
 let indexPointerDown = false;
 
+const coverRatios = projects.map(({ cover }) => cover.width / cover.height);
+function updateIndexCoverWidth() {
+  indexList.style.setProperty("--widest-cover-ratio", Math.max(...coverRatios));
+}
+updateIndexCoverWidth();
+
 for (const [number, project] of projects.entries()) {
   const item = document.createElement("li");
   item.className = "index-item";
@@ -21,11 +27,21 @@ for (const [number, project] of projects.entries()) {
   link.href = caseHash(project);
   link.dataset.indexProject = project.id;
   link.setAttribute("aria-label", `Read ${project.title}`);
-  const coverArt = project.cover || project;
-  if (project.cover) link.classList.add("index-cover--portrait");
+  const coverArt = project.cover;
+  link.style.setProperty("--cover-ratio", coverArt.width / coverArt.height);
   const image = document.createElement("img");
-  image.src = `./${coverArt.image}`;
+  image.addEventListener("load", () => {
+    const { naturalWidth, naturalHeight } = image;
+    if (!naturalWidth || !naturalHeight) return;
+    image.width = naturalWidth;
+    image.height = naturalHeight;
+    coverRatios[number] = naturalWidth / naturalHeight;
+    link.style.setProperty("--cover-ratio", coverRatios[number]);
+    updateIndexCoverWidth();
+  });
   image.alt = coverArt.alt;
+  image.width = coverArt.width;
+  image.height = coverArt.height;
   image.style.objectPosition = coverArt.position;
   const caption = document.createElement("div");
   caption.className = "index-caption";
@@ -39,6 +55,9 @@ for (const [number, project] of projects.entries()) {
   article.append(link);
   item.append(article);
   indexList.append(item);
+  setArtwork(image, projectArtwork(project.folder, "cover"), {
+    position: coverArt.position, fallback: project.image, fallbackPosition: project.position
+  });
 }
 
 function showIndexProject(position) {
@@ -46,7 +65,7 @@ function showIndexProject(position) {
   activeIndex = position;
   const project = projects[position];
   document.querySelector("#index-project-title").textContent = project.title;
-  document.querySelector("#index-summary").textContent = project.summary;
+  document.querySelector("#index-summary").textContent = project.overview?.copy ?? project.cover.alt;
   indexProjectLink.href = caseHash(project);
   indexProjectLink.setAttribute("aria-label", `Read Full Story: ${project.title}`);
 }
@@ -530,7 +549,7 @@ async function animateReaderResize(resize, thumb, opening) {
   const pause = 145;
   const duration = travel.duration + pause + expand.duration;
   const copyBlocks = opening ? [] : [...pages.querySelectorAll(
-    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience, .case-figures")];
+    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience, .case-figures, .case-preview-detail")];
   // Let the copy travel with the contracting spread while it fades.
   const copyLead = copyBlocks.length ? 70 : 0;
   const first = opening ? travel : expand;

@@ -2,58 +2,58 @@ const studioTerritories = [
   {
     id: "collection", title: "Selected Email Work", column: 0, row: 0,
     cards: [
-      ["jacometto.webp", "Email art direction"],
-      ["barocci.webp", "Seasonal campaigns", "wide"],
-      ["botticelli.webp", "Welcome sequences"],
-      ["monet.webp", "Collection launches", "square"],
-      ["coastal-cover.webp", "Lifecycle emails", "wide"],
-      ["botticelli.webp", "Product education", "square"],
-      ["email-cover.webp", "Campaign design", "wide"],
-      ["barocci.webp", "Reusable email blocks"]
+      ["assets/placeholders/jacometto.webp", "Email art direction"],
+      ["assets/placeholders/barocci.webp", "Seasonal campaigns", "wide"],
+      ["assets/placeholders/botticelli.webp", "Welcome sequences"],
+      ["assets/placeholders/monet.webp", "Collection launches", "square"],
+      ["assets/placeholders/coastal-cover.webp", "Lifecycle emails", "wide"],
+      ["assets/placeholders/botticelli.webp", "Product education", "square"],
+      ["assets/projects/email-collection/cover.webp", "Campaign design", "wide"],
+      ["assets/placeholders/barocci.webp", "Reusable email blocks"]
     ]
   },
   {
     id: "vitaminesperpost", title: "Vitaminesperpost.nl", column: -1, row: 0,
     cards: [
-      ["jacometto.webp", "Vitaminesperpost.nl"],
-      ["botticelli.webp", "Product education", "square"],
-      ["coastal-cover.webp", "Campaign layouts", "wide"],
-      ["barocci.webp", "Master template"],
-      ["monet.webp", "Back in stock", "square"],
-      ["jacometto.webp", "Lifecycle flows"]
+      ["assets/placeholders/jacometto.webp", "Vitaminesperpost.nl"],
+      ["assets/placeholders/botticelli.webp", "Product education", "square"],
+      ["assets/placeholders/coastal-cover.webp", "Campaign layouts", "wide"],
+      ["assets/placeholders/barocci.webp", "Master template"],
+      ["assets/placeholders/monet.webp", "Back in stock", "square"],
+      ["assets/placeholders/jacometto.webp", "Lifecycle flows"]
     ]
   },
   {
     id: "muse", title: "MUSE Cosmetics", column: 0, row: -1,
     cards: [
-      ["barocci.webp", "MUSE Cosmetics"],
-      ["monet.webp", "Email art direction", "wide"],
-      ["jacometto.webp", "Lifecycle layouts"],
-      ["botticelli.webp", "Campaign layouts", "square"],
-      ["coastal-cover.webp", "Product imagery", "wide"],
-      ["barocci.webp", "Email details"]
+      ["assets/placeholders/barocci.webp", "MUSE Cosmetics"],
+      ["assets/placeholders/monet.webp", "Email art direction", "wide"],
+      ["assets/placeholders/jacometto.webp", "Lifecycle layouts"],
+      ["assets/placeholders/botticelli.webp", "Campaign layouts", "square"],
+      ["assets/placeholders/coastal-cover.webp", "Product imagery", "wide"],
+      ["assets/placeholders/barocci.webp", "Email details"]
     ]
   },
   {
     id: "motocross4u", title: "Motocross4U", column: 1, row: 0,
     cards: [
-      ["coastal-cover.webp", "Motocross4U", "wide"],
-      ["barocci.webp", "Campaign imagery"],
-      ["monet.webp", "Email art direction", "square"],
-      ["botticelli.webp", "Lifecycle layouts"],
-      ["jacometto.webp", "Email details", "square"],
-      ["coastal-cover.webp", "Campaign layouts", "wide"]
+      ["assets/placeholders/coastal-cover.webp", "Motocross4U", "wide"],
+      ["assets/placeholders/barocci.webp", "Campaign imagery"],
+      ["assets/placeholders/monet.webp", "Email art direction", "square"],
+      ["assets/placeholders/botticelli.webp", "Lifecycle layouts"],
+      ["assets/placeholders/jacometto.webp", "Email details", "square"],
+      ["assets/placeholders/coastal-cover.webp", "Campaign layouts", "wide"]
     ]
   },
   {
     id: "ac-products", title: "AC Products", column: 0, row: 1,
     cards: [
-      ["barocci.webp", "AC Products", "wide"],
-      ["botticelli.webp", "Email art direction"],
-      ["monet.webp", "Reusable design blocks", "square"],
-      ["jacometto.webp", "Lifecycle flows"],
-      ["coastal-cover.webp", "Campaign layouts", "wide"],
-      ["barocci.webp", "Email details"]
+      ["assets/placeholders/barocci.webp", "AC Products", "wide"],
+      ["assets/placeholders/botticelli.webp", "Email art direction"],
+      ["assets/placeholders/monet.webp", "Reusable design blocks", "square"],
+      ["assets/placeholders/jacometto.webp", "Lifecycle flows"],
+      ["assets/placeholders/coastal-cover.webp", "Campaign layouts", "wide"],
+      ["assets/placeholders/barocci.webp", "Email details"]
     ]
   }
 ];
@@ -81,14 +81,22 @@ function studioWallTerritory(hash = location.hash) {
 }
 
 function buildStudioWall() {
+  const territories = studioTerritories.map(territory => ({
+    ...territory,
+    cards: territory.cards.map(([fallback, label, shape], index) => {
+      const folder = `email-collection/${territory.id}`;
+      const slot = `wall-${String(index + 1).padStart(2, "0")}`;
+      return { source: projectArtwork(folder, slot), fallback, label, shape };
+    })
+  }));
   const corners = studioCornerCards.map(({ column, row, sources }) => ({
     column, row,
     cards: sources.flatMap((id, index) => {
-      const territory = studioTerritories.find(territory => territory.id === id);
+      const territory = territories.find(territory => territory.id === id);
       return territory.cards.slice(index + 1, index + 5);
     })
   }));
-  const regions = [...studioTerritories, ...corners];
+  const regions = [...territories, ...corners];
   const columns = regions.map(({ column }) => column);
   const firstColumn = Math.min(...columns);
   const firstRow = Math.min(...regions.map(({ row }) => row));
@@ -107,11 +115,10 @@ function buildStudioWall() {
     region.style.gridColumn = column - firstColumn + 1;
     region.style.gridRow = row - firstRow + 1;
 
-    for (const [source, label, shape = "portrait"] of cards) {
+    for (const { source, fallback, label, shape = "portrait" } of cards) {
       const card = document.createElement("figure");
       card.dataset.shape = shape;
       const image = document.createElement("img");
-      image.src = `./${source}`;
       image.alt = "";
       image.draggable = false;
       image.loading = "lazy";
@@ -119,6 +126,7 @@ function buildStudioWall() {
       const caption = document.createElement("figcaption");
       caption.textContent = label;
       card.append(image, caption);
+      setArtwork(image, source, { fallback });
       region.append(card);
     }
     studioTile.append(region);

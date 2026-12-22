@@ -186,7 +186,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffd3a2; outline-offs
 .cover-print {
   position: absolute;
   inset: 30% 8% 9% 12%;
-  background: #473827 url("./coastal-cover.webp") center 43% / cover;
+  background: #473827 url("../assets/placeholders/coastal-cover.webp") center 43% / cover;
   border: 5px solid #eee4cf;
   box-shadow: 1px 4px 12px #170f0866;
   transform: rotate(3.6deg);
