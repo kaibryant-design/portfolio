@@ -12,12 +12,6 @@ let indexScrolling = false;
 let indexTouching = false;
 let indexPointerDown = false;
 
-const coverRatios = projects.map(({ cover }) => cover.width / cover.height);
-function updateIndexCoverWidth() {
-  indexList.style.setProperty("--widest-cover-ratio", Math.max(...coverRatios));
-}
-updateIndexCoverWidth();
-
 for (const [number, project] of projects.entries()) {
   const item = document.createElement("li");
   item.className = "index-item";
@@ -35,9 +29,7 @@ for (const [number, project] of projects.entries()) {
     if (!naturalWidth || !naturalHeight) return;
     image.width = naturalWidth;
     image.height = naturalHeight;
-    coverRatios[number] = naturalWidth / naturalHeight;
-    link.style.setProperty("--cover-ratio", coverRatios[number]);
-    updateIndexCoverWidth();
+    link.style.setProperty("--cover-ratio", naturalWidth / naturalHeight);
   });
   image.alt = coverArt.alt;
   image.width = coverArt.width;
@@ -204,6 +196,13 @@ window.addEventListener("resize", () => {
 document.addEventListener("indexready", syncIndexToScroll);
 showIndexProject(0);
 
+const heroLabelAlignment = new ResizeObserver(() => {
+  const { left, width } = projectsLink.getBoundingClientRect();
+  if (width) home.style.setProperty("--hero-nav-left", `${left}px`);
+});
+heroLabelAlignment.observe(header);
+heroLabelAlignment.observe(projectsLink.closest(".navigation"));
+
 function resetScanPosition() {
   heroScan.style.removeProperty("--scan-x");
   heroScan.style.removeProperty("--scan-y");
@@ -252,8 +251,8 @@ const paperStackFrames = [
   }
 ];
 
-function animatePaperStack(sheet, { returning, ...timing } = {}) {
-  return sheet.animate(paperStackFrames, {
+function animatePaperStack(sheet, { returning, frames = paperStackFrames, ...timing } = {}) {
+  return sheet.animate(frames, {
     duration: returning ? 790 : paperStackDuration,
     direction: returning ? "reverse" : "normal",
     fill: "both",
@@ -261,7 +260,57 @@ function animatePaperStack(sheet, { returning, ...timing } = {}) {
   });
 }
 
+let homeArrival = null;
+
+function finishHomeArrival() {
+  const tracks = homeArrival;
+  homeArrival = null;
+  for (const track of tracks ?? []) track.cancel();
+}
+
+async function playHomeArrival() {
+  if (reduceMotion.matches || typeof heroScan.animate !== "function") return;
+
+  // The scanned artwork already carries its own shadows, including around the clips.
+  const frames = paperStackFrames.map(({ transform, easing, offset }, index) => ({
+    transform, easing, offset, opacity: index === 0 ? 0 : 1
+  }));
+  const landing = animatePaperStack(heroScan, { frames });
+  const labels = [...header.querySelectorAll(".label-text")].filter(label => label.getClientRects().length);
+  const nav = labels.map((label, order) => label.animate([
+    { translate: "0 135%" },
+    { translate: "0 0" }
+  ], {
+    duration: 285, delay: 230 + order * 33,
+    easing: "cubic-bezier(.22,.66,.23,1)", fill: "both"
+  }));
+  const tracks = [landing, ...nav];
+  homeArrival = tracks;
+  for (const track of tracks) track.pause();
+  const finished = Promise.allSettled(tracks.map(track => track.finished));
+
+  let deadline;
+  const scan = heroScan.querySelector(".hero-scan-image");
+  await Promise.race([
+    scan.decode().catch(() => {}),
+    new Promise(resolve => { deadline = setTimeout(resolve, 600); })
+  ]);
+  clearTimeout(deadline);
+  if (homeArrival !== tracks) return;
+
+  const startTime = document.timeline.currentTime;
+  for (const track of tracks) {
+    track.play();
+    track.startTime = startTime;
+  }
+  await finished;
+  if (homeArrival === tracks) finishHomeArrival();
+}
+
+reduceMotion.addEventListener("change", finishHomeArrival);
+
 function transitionProjectIndex(returning) {
+  finishHomeArrival();
   resetScanPosition();
   cancelIndexSnap();
   if (reduceMotion.matches || typeof indexView.animate !== "function") {
@@ -304,11 +353,12 @@ async function stackProjectIndex(returning, transition) {
   viewport.append(indexView);
   viewport.scrollTop = indexScroll;
   previewCenteredProject();
-  heroScan.getAnimations().find(animation => animation.animationName === "arrive")?.finish();
 
   const animations = [];
+  let landingCue;
   const entry = {
     cancel() {
+      clearTimeout(landingCue);
       for (const animation of animations) animation.cancel();
       work.before(indexView);
       scene.remove();
@@ -362,6 +412,10 @@ async function stackProjectIndex(returning, transition) {
     const stack = animatePaperStack(sheet, { returning, ...stackTiming });
     stack.startTime = startTime;
     animations.push(stack);
+    if (!returning && siteSoundEnabled) {
+      const { delay, duration } = stack.effect.getTiming();
+      landingCue = setTimeout(() => playSiteCue("paper-settle"), delay + duration * .74);
+    }
 
     // Switch the breadcrumb while every label is outside its clipping frame.
     for (const [order, label] of labels.entries()) {
@@ -466,7 +520,6 @@ async function fadeProjectIndex(returning) {
     const elapsed = handoffTrack.currentTime;
     const firstNewTrack = animations.length;
     if (returning) {
-      heroScan.getAnimations().find(animation => animation.animationName === "arrive")?.finish();
       playCoverMask();
       playHomeLabels();
     } else {
@@ -627,9 +680,13 @@ function collapseReaderArt(project) {
   animateReaderResize(resize, target, false);
 }
 
-const arrivalOrder = [header.querySelector(".site-path"), ...header.querySelector(".navigation").children];
-for (const [index, element] of arrivalOrder.entries()) {
-  element.setAttribute("data-arrive", "");
-  element.style.setProperty("--arrival", index * .6);
-}
 renderRoute({ focus: Boolean(location.hash) });
+if (!home.hidden) {
+  playHomeArrival();
+} else {
+  const arrivalOrder = [header.querySelector(".site-path"), ...header.querySelector(".navigation").children];
+  for (const [index, element] of arrivalOrder.entries()) {
+    element.setAttribute("data-arrive", "");
+    element.style.setProperty("--arrival", index * .6);
+  }
+}

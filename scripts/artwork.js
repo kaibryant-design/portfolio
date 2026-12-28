@@ -1,7 +1,7 @@
 const unavailableArtwork = new Set();
 
-function projectArtwork(folder, filename) {
-  return `assets/projects/${folder}/${filename}.webp`;
+function projectArtwork(folder, filename, extension = "webp") {
+  return `assets/projects/${folder}/${filename}.${extension}`;
 }
 
 function useArtworkFallback(image) {

@@ -38,6 +38,7 @@ Use one folder per brand inside `assets/projects/email-collection/`.
 | `ac-products/` | `preview.webp`, `preview-inset.webp`, `intro-01.webp`, `approach-01.webp`, `approach-02.webp` |
 
 - `preview.webp` fills the full-bleed page. Keep important content near the center so it survives cropping on narrow screens.
+- For case studies with cover motion, place the silent H.264 video at `preview.mp4` and use the same opening frame for `preview.webp`. Vitaminesperpost, MUSE, Motocross4U, and AC Products have motion enabled in `scripts/projects.js`. The reader loops it after the turn and uses the still for reduced motion.
 - `preview-inset.webp` fills the smaller 2:3 slot below the metadata.
 - `intro-01.webp` and `approach-01.webp` fill the existing images on the story spread. AC Products has a second image on its Design approach page.
 - Use `email-collection/closing/image-01.webp` through `image-03.webp` for the final CTA spread.

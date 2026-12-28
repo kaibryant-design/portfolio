@@ -12,14 +12,15 @@
   <link rel="prefetch" href="./assets/placeholders/monet.webp" as="image">
   <link rel="preload" href="./assets/fonts/Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="styles/book.css?v=981a18fecf">
-  <link rel="stylesheet" href="styles/experience.css?v=9fe0e0c295">
+  <link rel="stylesheet" href="styles/experience.css?v=6ccdd92b74">
   <link rel="stylesheet" href="styles/studio-wall.css?v=f33446eb5d">
-  <script src="scripts/page-curl.js?v=534c8d7ba9" defer></script>
-  <script src="scripts/artwork.js?v=e2cfbeec18" defer></script>
-  <script src="scripts/projects.js?v=387e6f0779" defer></script>
-  <script src="scripts/reader.js?v=d2c1dbce79" defer></script>
+  <script src="scripts/page-curl.js?v=8fca8f9f2d" defer></script>
+  <script src="scripts/artwork.js?v=354ece1e4e" defer></script>
+  <script src="scripts/projects.js?v=5fab6513fe" defer></script>
+  <script src="scripts/sound.js?v=5c67d19efa" defer></script>
+  <script src="scripts/reader.js?v=db2ad844ac" defer></script>
   <script src="scripts/studio-wall.js?v=f08b5cf5e9" defer></script>
-  <script src="scripts/experience.js?v=2f2b37a15a" defer></script>
+  <script src="scripts/experience.js?v=20e5741fd4" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -43,7 +44,7 @@
 
   <main id="home" class="home-view" aria-labelledby="home-title">
     <h1 class="visually-hidden" id="home-title" tabindex="-1">Working Drafts</h1>
-    <div class="hero-scan" data-arrive style="--arrival: 3">
+    <div class="hero-scan">
       <div class="hero-scan-stack">
         <div class="hero-scan-print">
           <img class="hero-scan-image" src="./assets/site/hero/hero-scan.png" width="2479" height="3504" alt="Scanned arrangement of Kai’s project sheet, address card, services card, and portrait" draggable="false">
@@ -70,6 +71,11 @@
         </div>
       </div>
     </div>
+    <div class="hero-hover-label" data-hero-label="projects" aria-hidden="true"><span>View</span><span>[Projects]</span></div>
+    <div class="hero-hover-label" data-hero-label="services" aria-hidden="true"><span>View</span><span>[Services]</span></div>
+    <div class="hero-hover-label" data-hero-label="about" aria-hidden="true"><span>Read</span><span>[About]</span></div>
+    <div class="hero-hover-label" data-hero-label="portfolio" aria-hidden="true"><span>View</span><span>[Portfolio]</span></div>
+    <div class="hero-hover-label hero-hover-prompt" aria-hidden="true"><span>Click to</span></div>
   </main>
 
   <main id="project-index" class="index-view" aria-labelledby="index-title" hidden>
@@ -89,7 +95,7 @@
       <a id="reader-back" href="#index">← Project index</a>
       <h1 class="visually-hidden" id="reader-title"></h1>
       <span id="reader-position" aria-hidden="true"></span>
-      <button id="reader-preview-toggle" type="button" hidden>Pause preview</button>
+      <button id="reader-preview-toggle" class="cover-playback" type="button" hidden></button>
     </div>
     <section class="book-section" aria-label="Browse Working Drafts">
       <div class="book-stage">
@@ -120,6 +126,7 @@
   </main>
 
   <div class="viewport-lens" aria-hidden="true"></div>
+  <button class="site-sound-toggle" id="site-sound" type="button" aria-label="Site sound" aria-pressed="false">Sound off</button>
 
   <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
     <div class="info-top">

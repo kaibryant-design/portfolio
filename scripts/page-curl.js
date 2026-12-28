@@ -78,7 +78,10 @@ function paintPrintedPage(page, width, height, scale) {
   paintCoverImage(context, image, 0, 0, width, height, scaleDetail);
   if (page.classList.contains("reader-art")) {
     const previewFrame = page.querySelector(".reader-cover-preview");
-    if (previewFrame?.naturalWidth) paintCoverImage(context, previewFrame, 0, 0, width, height);
+    const hasFrame = previewFrame instanceof HTMLVideoElement
+      ? !previewFrame.hidden && previewFrame.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+      : previewFrame?.naturalWidth;
+    if (hasFrame) paintCoverImage(context, previewFrame, 0, 0, width, height);
     return canvas;
   }
 
@@ -123,15 +126,21 @@ function paintPrintedPage(page, width, height, scale) {
 
 function paintCoverImage(context, image, left, top, width, height, detailScale = 1) {
   const [x, y] = image.style.objectPosition.split(" ").map(part => parseFloat(part) / 100);
-  const zoom = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-  const imageWidth = image.naturalWidth * zoom;
-  const imageHeight = image.naturalHeight * zoom;
+  const sourceWidth = image.videoWidth ?? image.naturalWidth;
+  const sourceHeight = image.videoHeight ?? image.naturalHeight;
+  const zoom = Math.max(width / sourceWidth, height / sourceHeight);
+  const imageWidth = sourceWidth * zoom;
+  const imageHeight = sourceHeight * zoom;
   const leftOffset = (width - imageWidth) * x * detailScale + width * (1 - detailScale) / 2;
   const topOffset = (height - imageHeight) * y * detailScale + height * (1 - detailScale) / 2;
   context.save();
   context.beginPath();
   context.rect(left, top, width, height);
   context.clip();
+  if (image.classList.contains("case-figure-backdrop")) {
+    context.fillStyle = getComputedStyle(image).backgroundColor;
+    context.fillRect(left, top, width, height);
+  }
   context.drawImage(image, left + leftOffset, top + topOffset, imageWidth * detailScale, imageHeight * detailScale);
   context.restore();
 }
@@ -166,7 +175,7 @@ function paintEditorial(context, page, width, height) {
     context.fillRect(x, y, left + row.offsetWidth - x, 1);
   }
   for (const element of page.querySelectorAll(
-    ".page-caption:not(.visually-hidden) > :not(dl), .case-preview-meta :is(dt, dd), .experience-row p, .case-figures figcaption"
+    ".page-caption:not(.visually-hidden) > :not(dl), .case-preview-meta :is(dt, dd), .editorial-experience h3, .experience-row p, .case-figures figcaption"
   )) {
     paintEditorialText(context, element, ...position(element));
   }

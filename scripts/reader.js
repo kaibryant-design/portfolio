@@ -72,15 +72,16 @@ function readerRouteIndex(page, previewId, previewImage) {
 
 function numberFigures(figures, folder, slot) {
   return figures?.map((figure, index) => ({
-    ...figure, source: projectArtwork(folder, `${slot}-${String(index + 1).padStart(2, "0")}`)
+    ...figure, source: figure.source ?? projectArtwork(folder, `${slot}-${String(index + 1).padStart(2, "0")}`)
   }));
 }
 
 function makeReaderSheets(project) {
   const { folder } = project;
   const [x] = project.position.split(" ");
-  const details = project.caseStudies?.flatMap(({ preview, intro, approach, layout }, index) => {
-    const introOnRight = index % 4 >= 2;
+  const details = project.caseStudies?.flatMap((caseStudy, index) => {
+    const { preview, intro, approach, layout, introOnRight = index % 4 >= 2,
+      coverArtOnLeft = index % 2 === 1 } = caseStudy;
     const previewId = approach.studioTerritory;
     const caseFolder = `${folder}/${previewId}`;
     const introSheet = { kind: "editorial", caseLayout: "intro", layout, ...intro,
@@ -99,8 +100,9 @@ function makeReaderSheets(project) {
     const coverCopy = { kind: "editorial", caseLayout: "preview", previewId, title, metadata,
       previewInset: projectArtwork(caseFolder, "preview-inset") };
     const coverArt = { kind: "art", previewId, title: `${title} email preview`,
-      source: projectArtwork(caseFolder, "preview"), image: "", position: "50% 50%", alt: `${title} email design` };
-    const cover = index % 2 === 1 && !narrow.matches ? [coverArt, coverCopy] : [coverCopy, coverArt];
+      source: projectArtwork(caseFolder, "preview"), image: "", position: "50% 50%", alt: `${title} email design`,
+      videoSource: preview.motion ? projectArtwork(caseFolder, "preview", "mp4") : null };
+    const cover = coverArtOnLeft && !narrow.matches ? [coverArt, coverCopy] : [coverCopy, coverArt];
     return [...cover, ...story];
   }) ?? [
     { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true,
@@ -141,11 +143,15 @@ function isPastBookEnd(direction, index = currentPage) {
   return target < 0 || target >= bookPages().length;
 }
 
-function makeEditorialExperience(entries) {
+function makeEditorialExperience(title, entries) {
+  const section = document.createElement("section");
+  section.className = "editorial-experience";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
   const list = document.createElement("ul");
-  list.className = "editorial-experience";
   list.setAttribute("role", "list");
-  list.setAttribute("aria-label", "Email experience");
+  list.setAttribute("aria-label", title);
+  section.append(heading, list);
   for (const { year, company, type, role } of entries) {
     const row = document.createElement("li");
     row.className = "experience-row";
@@ -163,7 +169,7 @@ function makeEditorialExperience(entries) {
     row.insertBefore(team, row.querySelector(".experience-role"));
     list.append(row);
   }
-  return list;
+  return section;
 }
 
 function makeCaseFigures(figures) {
@@ -176,6 +182,7 @@ function makeCaseFigures(figures) {
     setArtwork(image, artwork.source, { fallback: artwork.image, fallbackPosition: artwork.position });
     image.alt = artwork.alt;
     image.draggable = false;
+    if (artwork.backdrop) image.classList.add("case-figure-backdrop");
     if (artwork.caption && !artwork.hideCaption) {
       const label = document.createElement("figcaption");
       label.textContent = artwork.caption;
@@ -242,7 +249,7 @@ function makePage(project, side, { decoration = false, index = currentPage } = {
       read.type = "button";
       read.className = "case-link";
       read.dataset.pageTurn = "1";
-      read.textContent = "Read Full Story";
+      read.textContent = project.storyAction ?? "Read Full Story";
       if (decoration) read.tabIndex = -1;
       caption.append(read);
     }
@@ -251,7 +258,7 @@ function makePage(project, side, { decoration = false, index = currentPage } = {
       surface.className = "editorial-overview";
       surface.append(caption);
       if (project.experience) {
-        surface.append(makeEditorialExperience(project.experience));
+        surface.append(makeEditorialExperience(project.experienceTitle, project.experience));
         const inset = document.createElement("img");
         inset.className = "editorial-image collection-overview-image";
         inset.alt = "Email Collection detail";
@@ -400,8 +407,15 @@ function syncRenderedPages(index = currentPage) {
   for (const box of pages.querySelectorAll(".editorial-overview, .editorial-overview > :not(.page-turn-zone)")) {
     overviewSize.observe(box);
   }
+  if (readerReveal || reduceMotion.matches) return;
+  for (const [offset, sheet] of visibleProjects(index).entries()) {
+    if (!sheet.videoSource) continue;
+    syncCaseCoverVideo(pages.children[offset], sheet.videoSource);
+    return;
+  }
+
   const frames = currentProject?.cover?.previewFrames;
-  if (index !== 0 || !frames?.length || readerReveal || reduceMotion.matches) return;
+  if (index !== 0 || !frames?.length) return;
 
   const poster = pages.querySelector(".page-image");
   if (!poster) return;
@@ -412,12 +426,95 @@ function syncRenderedPages(index = currentPage) {
   };
   readerCoverPreview = preview;
   if (!pausedReaderCover?.manual) pausedReaderCover = null;
-  previewToggle.textContent = pausedReaderCover ? "Play preview" : "Pause preview";
-  previewToggle.hidden = false;
-  if (!pausedReaderCover && !document.hidden) scheduleReaderCoverFrame(preview, 1050);
+  mountReaderPreviewControl(poster.parentElement, Boolean(pausedReaderCover));
+  if (!pausedReaderCover && !document.hidden) scheduleCoverFrame(preview, 1050);
 }
 
-function scheduleReaderCoverFrame(preview, delay) {
+function updateCaseCoverControl(video) {
+  if (!pages.contains(video) || previewToggle.parentElement !== video.parentElement ||
+      binder.hasAttribute("data-busy")) return;
+  previewToggle.hidden = Boolean(video.error);
+  updatePreviewIcon(previewToggle, video.paused);
+}
+
+function playCaseCoverVideo(video) {
+  video.play().catch(() => updateCaseCoverControl(video));
+}
+
+function syncCaseCoverVideo(page, source) {
+  let video = page.querySelector(".case-cover-video");
+  if (!video) {
+    const poster = page.querySelector(".page-image");
+    if (!poster) return;
+    video = document.createElement("video");
+    video.className = "reader-cover-preview case-cover-video";
+    video.style.objectPosition = poster.style.objectPosition;
+    video.muted = video.defaultMuted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.hidden = true;
+    video.setAttribute("aria-hidden", "true");
+    video.addEventListener("playing", () => { video.hidden = false; });
+    video.addEventListener("error", () => { video.hidden = true; });
+    for (const event of ["play", "pause", "error"]) {
+      video.addEventListener(event, () => updateCaseCoverControl(video));
+    }
+    poster.after(video);
+    video.src = `./${source}`;
+  }
+  mountReaderPreviewControl(page, video.paused);
+  updateCaseCoverControl(video);
+  if (!document.hidden && !video.hasAttribute("data-user-paused") && !video.error) {
+    playCaseCoverVideo(video);
+  }
+}
+
+function updatePreviewIcon(button, paused) {
+  button.dataset.icon = paused ? "play" : "pause";
+  button.setAttribute("aria-label", paused ? "Play preview" : "Pause preview");
+}
+
+function mountReaderPreviewControl(page, paused) {
+  page.classList.add("preview-surface");
+  page.append(previewToggle);
+  updatePreviewIcon(previewToggle, paused);
+  previewToggle.hidden = false;
+}
+
+let hoveredPreviewControl = null;
+document.addEventListener("pointermove", event => {
+  if (event.pointerType === "touch") return;
+
+  const surface = event.target.closest(".preview-surface");
+  const control = surface?.querySelector(".cover-playback:not([hidden])");
+  const poster = surface?.querySelector(".page-image");
+  let next = null;
+  if (control && poster) {
+    const box = poster.getBoundingClientRect();
+    const ratio = poster.naturalWidth / poster.naturalHeight || .8;
+    const width = Math.max(box.width, box.height * ratio);
+    const height = Math.max(box.height, box.width / ratio);
+    const halfWidth = Math.max(22, width * .17);
+    const halfHeight = Math.max(22, height * .27);
+    if (Math.abs(event.clientX - box.x - box.width / 2) <= halfWidth &&
+        Math.abs(event.clientY - box.y - box.height / 2) <= halfHeight) {
+      next = control;
+    }
+  }
+  if (next !== hoveredPreviewControl) {
+    hoveredPreviewControl?.removeAttribute("data-near");
+    next?.setAttribute("data-near", "");
+    hoveredPreviewControl = next;
+  }
+}, { passive: true });
+
+document.addEventListener("pointerout", event => {
+  if (event.relatedTarget) return;
+  hoveredPreviewControl?.removeAttribute("data-near");
+  hoveredPreviewControl = null;
+});
+
+function scheduleCoverFrame(preview, delay) {
   const index = preview.index + 1 < preview.frames.length ? preview.index + 1 : -1;
   const frame = index < 0 ? null : new Image();
   if (frame) {
@@ -434,18 +531,18 @@ function scheduleReaderCoverFrame(preview, delay) {
   const decoded = frame ? frame.decode().then(() => true, () => false) : Promise.resolve(true);
   preview.timer = setTimeout(async () => {
     const ready = await decoded;
-    if (readerCoverPreview !== preview || preview.pending !== pending || document.hidden) return;
+    if (preview.pending !== pending || document.hidden) return;
     if (ready) {
       preview.frame?.remove();
       if (frame) preview.poster.after(frame);
       preview.frame = frame;
     }
     preview.index = index;
-    scheduleReaderCoverFrame(preview, 800);
+    scheduleCoverFrame(preview, 800);
   }, delay);
 }
 
-function clearReaderCoverTimer(preview) {
+function clearCoverFrameTimer(preview) {
   clearTimeout(preview.timer);
   preview.pending = null;
 }
@@ -453,25 +550,30 @@ function clearReaderCoverTimer(preview) {
 function pauseReaderCoverPreview({ manual = true } = {}) {
   const preview = readerCoverPreview;
   if (!preview || pausedReaderCover) return;
-  clearReaderCoverTimer(preview);
+  clearCoverFrameTimer(preview);
   pausedReaderCover = { index: preview.index, frame: preview.frame, manual };
-  previewToggle.textContent = "Play preview";
+  updatePreviewIcon(previewToggle, true);
 }
 
 function resumeReaderCoverPreview(delay) {
   const preview = readerCoverPreview;
   if (!preview || !pausedReaderCover) return;
   pausedReaderCover = null;
-  previewToggle.textContent = "Pause preview";
-  if (!document.hidden) scheduleReaderCoverFrame(preview, delay);
+  updatePreviewIcon(previewToggle, false);
+  if (!document.hidden) scheduleCoverFrame(preview, delay);
 }
 
 function stopReaderCoverPreview({ keepPausedFrame = false } = {}) {
+  previewToggle.hidden = true;
+  previewToggle.removeAttribute("data-near");
+  const page = previewToggle.parentElement;
+  page.classList.remove("preview-surface");
+  page.querySelector(".case-cover-video")?.pause();
+  readerBar.append(previewToggle);
   if (!readerCoverPreview) return;
-  clearReaderCoverTimer(readerCoverPreview);
+  clearCoverFrameTimer(readerCoverPreview);
   if (!keepPausedFrame || !pausedReaderCover) readerCoverPreview.frame?.remove();
   readerCoverPreview = null;
-  previewToggle.hidden = true;
 }
 
 function announceSpread() {
@@ -607,8 +709,9 @@ function prepareTurn(direction) {
 
   const singlePage = narrow.matches;
   const returning = singlePage && direction < 0;
-  const focusedPage = pages.contains(document.activeElement) ? document.activeElement : null;
-  const restoreFocus = focusedPage?.dataset.pageTurn ?? Boolean(focusedPage);
+  const active = document.activeElement;
+  const focusedPage = pages.contains(active) ? active : null;
+  const restoreFocus = active === previewToggle ? "preview" : focusedPage?.dataset.pageTurn ?? Boolean(focusedPage);
   pauseReaderCoverPreview({ manual: false });
   const leaf = bookLeaf(singlePage ? 1 : direction);
   const movingOffset = !singlePage && direction > 0 ? 1 : 0;
@@ -641,7 +744,9 @@ function completeTurn({ target, incoming, restoreFocus }) {
 
 function restorePageFocus(previousFocus) {
   if (typeof previousFocus === "string") {
-    const button = pages.querySelector(`[data-page-turn="${previousFocus}"]:not([aria-disabled="true"])`);
+    const button = previousFocus === "preview"
+      ? (previewToggle.hidden ? null : previewToggle)
+      : pages.querySelector(`[data-page-turn="${previousFocus}"]:not([aria-disabled="true"])`);
     if (button) button.focus({ preventScroll: true });
     else focusPage();
   } else if (previousFocus) {
@@ -677,6 +782,7 @@ async function turn(direction) {
   if (!turnData) return;
   const done = () => completeTurn(turnData);
   if (reduceMotion.matches) {
+    playSiteCue("page-turn");
     done();
     return;
   }
@@ -687,6 +793,7 @@ async function turn(direction) {
     ...turnData.incoming.flatMap(page => [...page.querySelectorAll("img")])]);
   await Promise.all([...images].map(waitForTurnArtwork));
   if (motion !== pending) return;
+  playSiteCue("page-turn");
 
   curl = typeof createPageCurl === "function" ? createPageCurl(binder, turnData.leaf) : null;
   if (!curl) {
@@ -791,6 +898,7 @@ function renderRoute({
 function openProject(project) {
   if (motion || drag || readerReveal) return;
   const fromIndex = document.body.dataset.view === "index";
+  if (fromIndex) playSiteCue("typewriter");
   const source = fromIndex ? indexCoverImage(project) : null;
   const imageBox = source?.getBoundingClientRect();
   const sourceBox = imageBox && imageBox.bottom > 0 && imageBox.top < innerHeight ? imageBox : null;
@@ -851,15 +959,34 @@ pages.addEventListener("click", event => {
 });
 
 previewToggle.addEventListener("click", () => {
+  const video = pages.querySelector(".case-cover-video");
+  if (video) {
+    if (video.paused) {
+      video.removeAttribute("data-user-paused");
+      playCaseCoverVideo(video);
+    } else {
+      video.setAttribute("data-user-paused", "");
+      video.pause();
+    }
+    return;
+  }
   if (pausedReaderCover) resumeReaderCoverPreview(100);
   else pauseReaderCoverPreview();
 });
 
 document.addEventListener("visibilitychange", () => {
+  const video = pages.querySelector(".case-cover-video");
+  if (video) {
+    if (document.hidden) video.pause();
+    else if (!binder.hasAttribute("data-busy") && !video.hasAttribute("data-user-paused") && !video.error) {
+      playCaseCoverVideo(video);
+    }
+    return;
+  }
   const preview = readerCoverPreview;
   if (!preview || pausedReaderCover) return;
-  if (document.hidden) clearReaderCoverTimer(preview);
-  else scheduleReaderCoverFrame(preview, 800);
+  if (document.hidden) clearCoverFrameTimer(preview);
+  else scheduleCoverFrame(preview, 800);
 });
 
 returnLink.addEventListener("click", event => {
@@ -875,6 +1002,7 @@ document.addEventListener("click", event => {
   if (link.hash === "#home" || link.hash === "#index") {
     event.preventDefault();
     if (location.hash !== link.hash) {
+      playSiteCue("typewriter");
       if (location.hash === "#index") {
         history.replaceState({ ...history.state, indexScroll: window.scrollY }, "", "#index");
       }
@@ -912,18 +1040,27 @@ work.addEventListener("wheel", event => {
   if (!currentProject || !showingBook || readerReveal || work.inert ||
       event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
       readerIsZoomed() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-  const overview = event.target.closest(".editorial-overview");
-  if (overview && overview.scrollHeight > overview.clientHeight) return;
-  event.preventDefault();
-
   const direction = Math.sign(event.deltaY);
   if (readerWheel?.direction !== direction || event.timeStamp - readerWheel.time > 170) {
-    readerWheel = { direction, time: event.timeStamp, distance: 0, handled: false };
+    readerWheel = { direction, time: event.timeStamp, distance: 0, handled: false, scrolling: false };
   }
   readerWheel.time = event.timeStamp;
   // Consume the rest of a trackpad gesture, including any momentum during the turn.
   if (motion || drag || swipe) readerWheel.handled = true;
-  if (readerWheel.handled) return;
+
+  const overview = event.target.closest(".editorial-overview");
+  if (!readerWheel.handled && overview) {
+    const remaining = direction > 0
+      ? overview.scrollHeight - overview.clientHeight - overview.scrollTop
+      : overview.scrollTop;
+    if (remaining > 1) {
+      readerWheel.scrolling = true;
+      return;
+    }
+  }
+  event.preventDefault();
+  // Reaching the edge while reading must not turn the page on the same swipe.
+  if (readerWheel.handled || readerWheel.scrolling) return;
 
   const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 18 :
     event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? work.clientHeight : 1;
@@ -1030,6 +1167,7 @@ function settleDrag(event, cancelled = false) {
   const turnData = drag;
   drag = null;
   const commit = !cancelled && turnData.progress >= .60;
+  if (commit) playSiteCue("page-turn");
   const destination = commit ? Math.abs(turnData.end) / 90 : 0;
   const duration = commit ? 430 : Math.max(250, turnData.progress * 740);
   animateProgress(turnData, destination, duration, t => 1 - Math.pow(1 - t, 3), () => {
@@ -1057,6 +1195,7 @@ function showInfo(panel) {
   infoTitle.textContent = names[panel];
   infoContent.replaceChildren(document.querySelector(`#${panel}-panel`).content.cloneNode(true));
   infoDialog.showModal();
+  playSiteCue("pen");
 }
 
 document.querySelectorAll("[data-panel]").forEach(button => {
