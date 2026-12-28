@@ -26,7 +26,10 @@ function pauseSiteAudio() {
   for (const cue of siteSoundCues.values()) cue.pause();
 }
 
-siteSoundButton.addEventListener("click", () => updateSiteSound(!siteSoundEnabled));
+// Remove the hidden attribute when sound effects are ready to ship.
+if (!siteSoundButton.hidden) {
+  siteSoundButton.addEventListener("click", () => updateSiteSound(!siteSoundEnabled));
+}
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pauseSiteAudio();
 });
