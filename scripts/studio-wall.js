@@ -1,6 +1,6 @@
 const studioTerritories = [
   {
-    id: "collection", title: "Selected Email Work", column: 0, row: 0,
+    id: "collection", title: "Selected Email Work",
     cards: [
       ["assets/placeholders/jacometto.webp", "Email art direction"],
       ["assets/placeholders/barocci.webp", "Seasonal campaigns", "wide"],
@@ -13,18 +13,7 @@ const studioTerritories = [
     ]
   },
   {
-    id: "vitaminesperpost", title: "Vitaminesperpost.nl", column: -1, row: 0,
-    cards: [
-      ["assets/placeholders/jacometto.webp", "Vitaminesperpost.nl"],
-      ["assets/placeholders/botticelli.webp", "Product education", "square"],
-      ["assets/placeholders/coastal-cover.webp", "Campaign layouts", "wide"],
-      ["assets/placeholders/barocci.webp", "Master template"],
-      ["assets/placeholders/monet.webp", "Back in stock", "square"],
-      ["assets/placeholders/jacometto.webp", "Lifecycle flows"]
-    ]
-  },
-  {
-    id: "muse", title: "MUSE Cosmetics", column: 0, row: -1,
+    id: "muse", title: "MUSE Cosmetics",
     cards: [
       ["assets/placeholders/barocci.webp", "MUSE Cosmetics"],
       ["assets/placeholders/monet.webp", "Email art direction", "wide"],
@@ -35,7 +24,7 @@ const studioTerritories = [
     ]
   },
   {
-    id: "motocross4u", title: "Motocross4U", column: 1, row: 0,
+    id: "motocross4u", title: "Motocross4U",
     cards: [
       ["assets/placeholders/coastal-cover.webp", "Motocross4U", "wide"],
       ["assets/placeholders/barocci.webp", "Campaign imagery"],
@@ -46,7 +35,18 @@ const studioTerritories = [
     ]
   },
   {
-    id: "ac-products", title: "AC Products", column: 0, row: 1,
+    id: "vitaminesperpost", title: "Vitaminesperpost.nl",
+    cards: [
+      ["assets/placeholders/jacometto.webp", "Vitaminesperpost.nl"],
+      ["assets/placeholders/botticelli.webp", "Product education", "square"],
+      ["assets/placeholders/coastal-cover.webp", "Campaign layouts", "wide"],
+      ["assets/placeholders/barocci.webp", "Master template"],
+      ["assets/placeholders/monet.webp", "Back in stock", "square"],
+      ["assets/placeholders/jacometto.webp", "Lifecycle flows"]
+    ]
+  },
+  {
+    id: "ac-products", title: "AC Products",
     cards: [
       ["assets/placeholders/barocci.webp", "AC Products", "wide"],
       ["assets/placeholders/botticelli.webp", "Email art direction"],
@@ -58,12 +58,26 @@ const studioTerritories = [
   }
 ];
 
-const studioCornerCards = [
-  { column: -1, row: -1, sources: ["ac-products", "motocross4u"] },
-  { column: 1, row: -1, sources: ["vitaminesperpost", "ac-products"] },
-  { column: -1, row: 1, sources: ["motocross4u", "muse"] },
-  { column: 1, row: 1, sources: ["muse", "vitaminesperpost"] }
-];
+// Each edge crop borrows a card from a region further along the loop.
+const studioEdgePreviews = {
+  collection: [
+    { column: 3, edge: "top", territory: "muse", cardIndex: 0 },
+    { column: 4, edge: "bottom", territory: "motocross4u", cardIndex: 0 }
+  ],
+  muse: [
+    { column: 3, edge: "bottom", territory: "vitaminesperpost", cardIndex: 1 }
+  ],
+  motocross4u: [
+    { column: 2, edge: "top", territory: "vitaminesperpost", cardIndex: 0 },
+    { column: 3, edge: "bottom", territory: "ac-products", cardIndex: 0 }
+  ],
+  vitaminesperpost: [
+    { column: 2, edge: "top", territory: "ac-products", cardIndex: 1 }
+  ],
+  "ac-products": [
+    { column: 3, edge: "bottom", territory: "collection", cardIndex: 3 }
+  ]
+};
 
 const studioWall = document.querySelector("#studio-wall");
 const studioViewport = document.querySelector("#studio-wall-viewport");
@@ -81,58 +95,63 @@ function studioWallTerritory(hash = location.hash) {
 }
 
 function buildStudioWall() {
-  const territories = studioTerritories.map(territory => ({
-    ...territory,
-    cards: territory.cards.map(([fallback, label, shape], index) => {
-      const folder = `email-collection/${territory.id}`;
-      const slot = `wall-${String(index + 1).padStart(2, "0")}`;
-      return { source: projectArtwork(folder, slot), fallback, label, shape };
-    })
-  }));
-  const corners = studioCornerCards.map(({ column, row, sources }) => ({
-    column, row,
-    cards: sources.flatMap((id, index) => {
-      const territory = territories.find(territory => territory.id === id);
-      return territory.cards.slice(index + 1, index + 5);
-    })
-  }));
-  const regions = [...territories, ...corners];
-  const columns = regions.map(({ column }) => column);
-  const firstColumn = Math.min(...columns);
-  const firstRow = Math.min(...regions.map(({ row }) => row));
   studioTile = document.createElement("div");
   studioTile.className = "studio-wall-tile";
-  studioTile.dataset.studioOriginal = "";
-  studioCanvas.style.setProperty("--studio-columns", Math.max(...columns) - firstColumn + 1);
 
-  for (const { id, title, column, row, cards } of regions) {
-    const region = document.createElement(id ? "section" : "div");
-    if (id) {
-      region.dataset.territory = id;
-      region.setAttribute("aria-label", title);
-    }
+  for (const { id, title, cards } of studioTerritories) {
+    const region = document.createElement("section");
+    region.dataset.territory = id;
+    region.setAttribute("aria-label", title);
     region.className = "studio-territory";
-    region.style.gridColumn = column - firstColumn + 1;
-    region.style.gridRow = row - firstRow + 1;
+    const columns = Math.ceil(cards.length / 2);
+    const previews = studioEdgePreviews[id];
+    region.style.setProperty("--studio-columns", columns);
 
-    for (const { source, fallback, label, shape = "portrait" } of cards) {
-      const card = document.createElement("figure");
+    for (const [index, [fallback, label, shape = "portrait"]] of cards.entries()) {
+      const folder = `email-collection/${id}`;
+      const slot = `wall-${String(index + 1).padStart(2, "0")}`;
+      const column = index % columns + 1;
+      const row = Math.floor(index / columns);
+      const preview = previews.find(item => item.column === column);
+      const card = createStudioFigure(projectArtwork(folder, slot), label, { fallback });
       card.dataset.shape = shape;
-      const image = document.createElement("img");
-      image.alt = "";
-      image.draggable = false;
-      image.loading = "lazy";
-      image.decoding = "async";
-      const caption = document.createElement("figcaption");
-      caption.textContent = label;
-      card.append(image, caption);
-      setArtwork(image, source, { fallback });
+      card.style.gridColumn = column;
+      if (preview) {
+        card.dataset.previewCompanion = "";
+        card.style.gridRow = `${1 + 2 * (row + Number(preview.edge === "top"))} / span 2`;
+      } else {
+        card.style.gridRow = `${1 + 3 * row} / span 3`;
+      }
+      region.append(card);
+    }
+    for (const { column, edge, territory, cardIndex } of previews) {
+      const { cards: upcomingCards } = studioTerritories.find(item => item.id === territory);
+      const [placeholder, label] = upcomingCards[cardIndex];
+      const card = createStudioFigure(placeholder, label);
+      card.setAttribute("aria-hidden", "true");
+      card.dataset.edgePreview = edge;
+      card.style.gridColumn = column;
+      card.style.gridRow = edge === "top" ? "1 / span 2" : "5 / span 2";
       region.append(card);
     }
     studioTile.append(region);
   }
   studioCanvas.append(studioTile);
   studioSize.observe(studioTile);
+}
+
+function createStudioFigure(source, label, artworkOptions) {
+  const card = document.createElement("figure");
+  const image = document.createElement("img");
+  image.alt = "";
+  image.draggable = false;
+  image.loading = "lazy";
+  image.decoding = "async";
+  const caption = document.createElement("figcaption");
+  caption.textContent = label;
+  card.append(image, caption);
+  setArtwork(image, source, artworkOptions);
+  return card;
 }
 
 const studioSize = new ResizeObserver(() => {
@@ -147,30 +166,24 @@ function wrapStudioPosition(position, start, period) {
 
 function arrangeStudioCopies() {
   const viewportWidth = studioViewport.clientWidth;
-  const viewportHeight = studioViewport.clientHeight;
-  if (!viewportWidth || !viewportHeight) return;
+  if (!viewportWidth) return;
   const tile = getComputedStyle(studioTile);
   const canvas = getComputedStyle(studioCanvas);
-  const periodX = Math.round(parseFloat(tile.width) + parseFloat(canvas.columnGap));
-  const periodY = Math.round(parseFloat(tile.height) + parseFloat(canvas.rowGap));
-  const columns = 2 * Math.max(1, Math.ceil(viewportWidth / (2 * periodX))) + 1;
-  const rows = 2 * Math.max(1, Math.ceil(viewportHeight / (2 * periodY))) + 1;
-  const previous = studioLoop;
-  if (previous?.periodX === periodX && previous.periodY === periodY &&
-      previous.viewportWidth === viewportWidth && previous.viewportHeight === viewportHeight) return;
+  const period = parseFloat(tile.width) + parseFloat(canvas.columnGap);
+  if (!period) return;
 
-  const x = previous ? (studioViewport.scrollLeft - previous.left) / previous.periodX : .5;
-  const y = previous ? (studioViewport.scrollTop - previous.top) / previous.periodY : .5;
-  if (!previous || columns !== previous.columns || rows !== previous.rows) {
-    studioCanvas.style.setProperty("--studio-repeat-columns", columns);
+  const sideCopies = Math.max(1, Math.ceil(viewportWidth / (2 * period)));
+  const previous = studioLoop;
+  if (previous?.period === period && previous.viewportWidth === viewportWidth) return;
+
+  const phase = previous ? (studioViewport.scrollLeft - previous.start) / previous.period : .5;
+  if (!previous || sideCopies !== previous.sideCopies) {
     const copies = document.createDocumentFragment();
-    const centerIndex = Math.floor(columns * rows / 2);
-    for (let index = 0; index < columns * rows; index++) {
-      if (index === centerIndex) {
+    for (let index = 0; index <= 2 * sideCopies; index++) {
+      if (index === sideCopies) {
         copies.append(studioTile);
       } else {
         const copy = studioTile.cloneNode(true);
-        copy.removeAttribute("data-studio-original");
         copy.setAttribute("aria-hidden", "true");
         for (const image of copy.querySelectorAll("img")) image.loading = "lazy";
         copies.append(copy);
@@ -179,43 +192,29 @@ function arrangeStudioCopies() {
     studioCanvas.replaceChildren(copies);
   }
 
-  // Keep one complete period available for the viewport centre on each axis.
-  const left = Math.floor(studioTile.offsetLeft - viewportWidth / 2);
-  const top = Math.floor(studioTile.offsetTop - viewportHeight / 2);
-  studioLoop = { left, top, periodX, periodY, viewportWidth, viewportHeight, columns, rows };
-  studioViewport.scrollTo(
-    wrapStudioPosition(left + x * periodX, left, periodX),
-    wrapStudioPosition(top + y * periodY, top, periodY)
-  );
+  // Wrap the viewport centre through one complete copy of the wall.
+  const start = Math.round(sideCopies * period - viewportWidth / 2);
+  studioLoop = { start, period, sideCopies, viewportWidth };
+  scrollStudioTo(start + phase * period);
+}
+
+function scrollStudioTo(position) {
+  const { start, period } = studioLoop;
+  const next = wrapStudioPosition(position, start, period);
+  if (next !== studioViewport.scrollLeft) studioViewport.scrollLeft = next;
 }
 
 function wrapStudioScroll() {
   if (!studioLoop || studioWall.hidden) return;
-  const { left, top, periodX, periodY } = studioLoop;
-  const x = studioViewport.scrollLeft;
-  const y = studioViewport.scrollTop;
-  const nextX = wrapStudioPosition(x, left, periodX);
-  const nextY = wrapStudioPosition(y, top, periodY);
-  if (nextX === x && nextY === y) return;
-  studioViewport.scrollTo(nextX, nextY);
-  if (studioDrag) {
-    studioDrag.left += studioViewport.scrollLeft - x;
-    studioDrag.top += studioViewport.scrollTop - y;
-  }
+  scrollStudioTo(studioViewport.scrollLeft);
 }
 
 function positionStudioWall(territory) {
   const region = studioTile.querySelector(`[data-territory="${territory.id}"]`);
-  const viewport = studioViewport.getBoundingClientRect();
-  const bounds = region.getBoundingClientRect();
-  const horizontalInset = narrow.matches ? -parseFloat(getComputedStyle(studioCanvas).columnGap)
-    : (bounds.width - viewport.width) / 2;
-  studioViewport.scrollTo({
-    left: studioViewport.scrollLeft + bounds.left - viewport.left + horizontalInset,
-    top: studioViewport.scrollTop + bounds.top - viewport.top + (bounds.height - viewport.height) / 2
-  });
+  const gap = parseFloat(getComputedStyle(studioCanvas).columnGap);
+  const inset = narrow.matches ? -gap : (region.offsetWidth - studioViewport.clientWidth) / 2;
+  scrollStudioTo(studioLoop.sideCopies * studioLoop.period + region.offsetLeft + inset);
   for (const image of region.querySelectorAll("img")) image.loading = "eager";
-  wrapStudioScroll();
   studioWall.dataset.territory = territory.id;
 }
 
@@ -320,23 +319,26 @@ studioReturn.addEventListener("click", event => {
 
 studioViewport.addEventListener("scroll", wrapStudioScroll, { passive: true });
 
+studioViewport.addEventListener("wheel", event => {
+  if (!studioLoop || event.ctrlKey || event.metaKey || !event.cancelable) return;
+  const delta = Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+  if (!delta) return;
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? studioViewport.clientWidth : 1;
+  scrollStudioTo(studioViewport.scrollLeft + delta * unit);
+}, { passive: false });
+
 studioViewport.addEventListener("pointerdown", event => {
   if (event.pointerType === "touch" || event.button !== 0 || !event.isPrimary) return;
-  studioDrag = {
-    id: event.pointerId, x: event.clientX, y: event.clientY,
-    left: studioViewport.scrollLeft, top: studioViewport.scrollTop
-  };
+  studioDrag = { id: event.pointerId, x: event.clientX };
   studioViewport.setPointerCapture(event.pointerId);
   studioViewport.dataset.dragging = "";
 });
 
 studioViewport.addEventListener("pointermove", event => {
   if (studioDrag?.id !== event.pointerId) return;
-  studioViewport.scrollTo(
-    studioDrag.left + studioDrag.x - event.clientX,
-    studioDrag.top + studioDrag.y - event.clientY
-  );
-  wrapStudioScroll();
+  scrollStudioTo(studioViewport.scrollLeft + studioDrag.x - event.clientX);
+  studioDrag.x = event.clientX;
 });
 
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {

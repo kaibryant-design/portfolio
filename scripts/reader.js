@@ -37,6 +37,7 @@ let motion = null;
 let drag = null;
 let swipe = null;
 let readerWheel = null;
+const nearbyArtwork = new Map();
 let curl = null;
 let suppressPageClick = false;
 
@@ -401,7 +402,32 @@ function renderPages(index = currentPage) {
   syncRenderedPages(index);
 }
 
+function preloadNearbyArtwork(index) {
+  const sources = new Set();
+  if (currentProject && !narrow.matches && !reduceMotion.matches && !readerReveal) {
+    for (const direction of [1, -1]) {
+      if (isPastBookEnd(direction, index)) continue;
+      for (const page of visibleProjects(turnTarget(direction, index))) {
+        for (const source of [page.source, page.previewInset, ...(page.figures?.map(figure => figure.source) ?? [])]) {
+          if (source && !unavailableArtwork.has(source)) sources.add(source);
+        }
+      }
+    }
+  }
+  for (const source of nearbyArtwork.keys()) {
+    if (!sources.has(source)) nearbyArtwork.delete(source);
+  }
+  for (const source of sources) {
+    if (nearbyArtwork.has(source)) continue;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = `./${source}`;
+    nearbyArtwork.set(source, image);
+  }
+}
+
 function syncRenderedPages(index = currentPage) {
+  preloadNearbyArtwork(index);
   overviewSize.disconnect();
   syncReaderBackContrast();
   for (const box of pages.querySelectorAll(".editorial-overview, .editorial-overview > :not(.page-turn-zone)")) {
@@ -609,7 +635,10 @@ function setBookState(open, index, announce = false) {
   pages.hidden = !open;
   if (open) renderPages();
   if (open && announce) announceSpread();
-  if (!open) announcement.textContent = "";
+  if (!open) {
+    nearbyArtwork.clear();
+    announcement.textContent = "";
+  }
 }
 
 function turnFrame(angle, offset) {
@@ -772,7 +801,7 @@ function waitForTurnArtwork(image) {
   });
 }
 
-async function turn(direction) {
+async function turn(direction, { wheel = false } = {}) {
   if (readerReveal) return;
   if (isPastBookEnd(direction)) {
     if (!currentProject) closeBook();
@@ -791,20 +820,27 @@ async function turn(direction) {
   motion = pending;
   const images = new Set([...turnData.leaf.querySelectorAll("img"),
     ...turnData.incoming.flatMap(page => [...page.querySelectorAll("img")])]);
-  await Promise.all([...images].map(waitForTurnArtwork));
+  const artwork = Promise.all([...images].map(waitForTurnArtwork));
+  let deadline;
+  const ready = narrow.matches ? await artwork.then(() => true) : await Promise.race([
+    artwork.then(() => true),
+    new Promise(resolve => { deadline = setTimeout(resolve, 120, false); })
+  ]);
+  clearTimeout(deadline);
   if (motion !== pending) return;
   playSiteCue("page-turn");
 
-  curl = typeof createPageCurl === "function" ? createPageCurl(binder, turnData.leaf) : null;
+  // The DOM-based turn can start while late images finish loading.
+  curl = ready && typeof createPageCurl === "function" ? createPageCurl(binder, turnData.leaf) : null;
   if (!curl) {
     const { leaf, end, returning } = turnData;
-    runMotion(leaf, returning ? end : 0, returning ? 0 : end, 620, done);
+    runMotion(leaf, returning ? end : 0, returning ? 0 : end, wheel ? 500 : 620, done);
     return;
   }
 
   const turn = { ...turnData, progress: 0, grip: .06 };
   drawTurn(turn, 0);
-  animateProgress(turn, Math.abs(turn.end) / 90, 720, t => t * t * (3 - 2 * t), done);
+  animateProgress(turn, Math.abs(turn.end) / 90, wheel ? 560 : 720, t => t * t * (3 - 2 * t), done);
 }
 
 function setView(view) {
@@ -1068,7 +1104,7 @@ work.addEventListener("wheel", event => {
   if (readerWheel.distance < 48) return;
 
   readerWheel.handled = true;
-  if (!isPastBookEnd(direction)) turn(direction);
+  if (!isPastBookEnd(direction)) turn(direction, { wheel: !narrow.matches });
 }, { passive: false });
 
 function startDrag(direction, origin, bounds) {

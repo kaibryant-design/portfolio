@@ -218,7 +218,10 @@ function createPageCurl(book, leaf) {
   const side = leaf.dataset.side === "left" ? -1 : 1;
   const hinge = leaf.offsetLeft + (side < 0 ? width : 0) - book.clientWidth / 2;
   const perspective = parseFloat(getComputedStyle(book).perspective) || 3150;
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  const fullSpread = book.clientWidth > width + 1;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  // Cap the animated desktop raster on Retina and 4K displays.
+  const scale = fullSpread ? Math.min(pixelRatio, Math.sqrt(2500000 / (book.clientWidth * height))) : pixelRatio;
   leaf.after(canvas);
   canvas.width = Math.round(canvas.clientWidth * scale);
   canvas.height = Math.round(canvas.clientHeight * scale);

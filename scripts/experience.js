@@ -251,8 +251,8 @@ const paperStackFrames = [
   }
 ];
 
-function animatePaperStack(sheet, { returning, frames = paperStackFrames, ...timing } = {}) {
-  return sheet.animate(frames, {
+function animatePaperStack(sheet, { returning, ...timing } = {}) {
+  return sheet.animate(paperStackFrames, {
     duration: returning ? 790 : paperStackDuration,
     direction: returning ? "reverse" : "normal",
     fill: "both",
@@ -271,20 +271,18 @@ function finishHomeArrival() {
 async function playHomeArrival() {
   if (reduceMotion.matches || typeof heroScan.animate !== "function") return;
 
-  // The scanned artwork already carries its own shadows, including around the clips.
-  const frames = paperStackFrames.map(({ transform, easing, offset }, index) => ({
-    transform, easing, offset, opacity: index === 0 ? 0 : 1
-  }));
-  const landing = animatePaperStack(heroScan, { frames });
+  const fade = heroScan.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 1150, delay: 150, easing: "cubic-bezier(.3,.1,.25,1)", fill: "both"
+  });
   const labels = [...header.querySelectorAll(".label-text")].filter(label => label.getClientRects().length);
   const nav = labels.map((label, order) => label.animate([
     { translate: "0 135%" },
     { translate: "0 0" }
   ], {
-    duration: 285, delay: 230 + order * 33,
+    duration: 620, delay: 380 + order * 65,
     easing: "cubic-bezier(.22,.66,.23,1)", fill: "both"
   }));
-  const tracks = [landing, ...nav];
+  const tracks = [fade, ...nav];
   homeArrival = tracks;
   for (const track of tracks) track.pause();
   const finished = Promise.allSettled(tracks.map(track => track.finished));

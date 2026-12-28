@@ -6,8 +6,9 @@ body[data-view="studio-wall"] {
 .studio-wall {
   --studio-column: clamp(8.5rem, 17vw, 14rem);
   --studio-gap: clamp(32px, 6vw, 84px);
-  --studio-row-gap: clamp(48px, 10dvh, 112px);
-  --studio-territory-width: calc(4 * var(--studio-column) + 3 * var(--studio-gap));
+  --studio-top: clamp(12px, 4dvh, 44px);
+  --studio-bottom: calc(max(24px, env(safe-area-inset-bottom)) + 60px);
+  --studio-gallery-height: calc(100dvh - var(--studio-top) - var(--studio-bottom));
   position: fixed;
   z-index: 13;
   inset: 0;
@@ -18,11 +19,12 @@ body[data-view="studio-wall"] {
 .studio-wall-viewport {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior: contain;
   overflow-anchor: none;
   scrollbar-width: none;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pinch-zoom;
   cursor: grab;
   user-select: none;
 }
@@ -31,52 +33,79 @@ body[data-view="studio-wall"] {
 .studio-wall-viewport[data-dragging] { cursor: grabbing; }
 
 .studio-wall-canvas, .studio-wall-tile {
-  display: grid;
-  gap: var(--studio-row-gap) var(--studio-gap);
+  display: flex;
+  column-gap: var(--studio-gap);
   width: max-content;
 }
 
 .studio-wall-canvas {
-  position: relative;
-  grid-template-columns: repeat(var(--studio-repeat-columns, 1), max-content);
+  box-sizing: border-box;
+  height: 100%;
+  overflow: clip;
+  padding-block-start: var(--studio-top);
 }
-
-.studio-wall-tile {
-  grid-template-columns: repeat(var(--studio-columns), var(--studio-territory-width));
-  align-items: center;
-}
+.studio-wall-tile { position: relative; }
 
 .studio-territory {
   display: grid;
-  grid-template-columns: repeat(4, var(--studio-column));
-  align-items: start;
-  justify-items: center;
-  gap: var(--studio-row-gap) var(--studio-gap);
+  grid-template-columns: repeat(var(--studio-columns), var(--studio-column));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  place-items: center;
+  column-gap: var(--studio-gap);
+  height: var(--studio-gallery-height);
 }
 
 .studio-territory figure {
+  --studio-card-width: 70%;
+  --studio-ratio: .75;
+  --studio-image-height: .36;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 7px;
-  width: 70%;
+  width: min(var(--studio-card-width), calc(var(--studio-gallery-height) * var(--studio-image-height) * var(--studio-ratio)));
   min-width: 0;
   margin: 0;
 }
-.studio-territory figure[data-shape="wide"] { width: 86%; }
-.studio-territory figure[data-shape="square"] { width: 76%; }
+.studio-territory figure[data-shape="wide"] {
+  --studio-card-width: 86%;
+  --studio-ratio: 1.3333;
+}
+.studio-territory figure[data-shape="square"] {
+  --studio-card-width: 76%;
+  --studio-ratio: 1;
+}
 .studio-territory figure:nth-child(odd) figcaption { order: -1; }
-.studio-territory figure:nth-child(4n+2) { margin-block-start: clamp(38px, 9dvh, 92px); }
-.studio-territory figure:nth-child(4n+4) { margin-block-start: clamp(22px, 5dvh, 56px); }
+.studio-territory figure:is(:nth-child(1), :nth-child(6)) { top: -9%; }
+.studio-territory figure:is(:nth-child(2), :nth-child(5)) { top: 11%; --studio-image-height: .30; }
+.studio-territory figure:is(:nth-child(3), :nth-child(8)) { top: -3%; --studio-image-height: .33; }
+.studio-territory figure:is(:nth-child(4), :nth-child(7)) { top: 7%; }
 .studio-territory img {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--studio-ratio);
   object-fit: cover;
   background: rgb(238 238 238 / .09);
 }
-.studio-territory [data-shape="wide"] img { aspect-ratio: 4 / 3; }
-.studio-territory [data-shape="square"] img { aspect-ratio: 1; }
 .studio-territory figcaption { font: 400 .6875rem/1.15 var(--results); }
+
+.studio-territory figure[data-preview-companion],
+.studio-territory figure[data-edge-preview] {
+  --studio-image-height: .23;
+  top: 0;
+}
+
+.studio-territory figure[data-edge-preview] {
+  --studio-ratio: 1.2;
+  --studio-card-width: 84%;
+}
+.studio-territory figure[data-edge-preview="top"] {
+  translate: 0 calc(-1 * (var(--studio-top) + var(--studio-gallery-height) / 6));
+}
+.studio-territory figure[data-edge-preview="bottom"] {
+  translate: 0 calc(var(--studio-bottom) + var(--studio-gallery-height) / 6);
+}
+.studio-territory [data-edge-preview] figcaption { display: none; }
 
 @media (min-width: 1920px) {
   .studio-wall { --studio-column: 21rem; }

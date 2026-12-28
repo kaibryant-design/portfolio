@@ -105,6 +105,7 @@ body[data-view="book"] .portfolio { padding-top: 4.75rem; }
   align-items: center;
   min-height: 44px;
   font: inherit;
+  font-weight: 400;
   letter-spacing: normal;
   pointer-events: auto;
 }
@@ -120,7 +121,7 @@ body[data-view="book"] .portfolio { padding-top: 4.75rem; }
 body[data-view="index"] .site-header:not([data-index-entry-nav]) .site-path-trail,
 .site-header[data-index-entry-nav="index"] .site-path-trail { display: block; }
 .site-path-trail [aria-current="page"],
-.site-path .wordmark:is([aria-current="page"], :hover) .label-text,
+.site-path .wordmark[aria-current="page"] .label-text,
 .navigation :is(a[aria-current="page"], a:hover, button:hover) .label-text {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -138,6 +139,8 @@ body[data-view="index"] .site-header:not([data-index-entry-nav]) .site-path-trai
 body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
 .reader-art :focus-visible { outline-color: var(--ivory); }
 .home-view {
+  -webkit-user-select: none;
+  user-select: none;
   display: grid;
   grid-template-columns: var(--grid-columns);
   align-items: center;
@@ -152,7 +155,6 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   isolation: isolate;
   width: min(100%, 46vw, 59svh, 40rem);
   aspect-ratio: 1904 / 2583;
-  user-select: none;
 }
 .hero-scan::before {
   position: absolute;
@@ -177,7 +179,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   pointer-events: none;
   border: 1px solid rgb(250 246 232 / .4);
   box-shadow: 1px 3px 6px rgb(0 0 0 / .36);
-  filter: brightness(var(--back-paper-tone, 1));
+  filter: brightness(var(--project-paper-brightness, 1));
   transition: filter 200ms ease-out;
 }
 .hero-scan-stack::before {
@@ -208,7 +210,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   height: 10.6%;
   aspect-ratio: 103 / 392;
   rotate: -64deg;
-  filter: brightness(var(--paper-clip-tone, 1)) drop-shadow(1px 2px 2px rgb(0 0 0 / .35));
+  filter: drop-shadow(1px 2px 2px rgb(0 0 0 / .35));
 }
 .hero-clip--paper img {
   display: block;
@@ -224,13 +226,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   width: 8.3%;
   height: auto;
   rotate: 2.1deg;
-  filter: brightness(var(--back-paper-tone, 1)) drop-shadow(1px 2px 2px rgb(0 0 0 / .4));
-}
-.hero-scan-stack:has(.scan-piece:not(.scan-piece--projects) .scan-hotspot:is(:hover, :focus-visible)) {
-  --back-paper-tone: .62;
-}
-.hero-scan-stack:has(.scan-piece:not(.scan-piece--address) .scan-hotspot:is(:hover, :focus-visible)) {
-  --paper-clip-tone: .62;
+  filter: drop-shadow(1px 2px 2px rgb(0 0 0 / .4));
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hero-scan-stack {
@@ -269,7 +265,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   z-index: 1;
   background: var(--ink);
   opacity: 0;
-  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--outline));
+  clip-path: polygon(var(--outline));
   /* Match the image registration so the veil stays off the canvas around the paper. */
   mask-image: url("../assets/site/hero/hero-scan.png");
   mask-size: calc(2479 / 1904 * 100%) calc(3504 / 2583 * 100%);
@@ -278,7 +274,13 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   transition: opacity 200ms ease-out;
 }
 .scan-hotspot:focus-visible + .scan-shade { opacity: .38; }
+.hero-scan-stack:not(:has(.scan-hotspot:hover)):has(.scan-piece--projects .scan-hotspot:focus-visible) {
+  --project-paper-brightness: .62;
+}
 @media (hover: hover) {
+  .hero-scan-stack:has(.scan-piece--projects .scan-hotspot:hover) {
+    --project-paper-brightness: .62;
+  }
   .hero-scan:has(.scan-hotspot:hover) .scan-shade { opacity: 0; }
   .hero-scan:has(.scan-hotspot:hover) .scan-hotspot:hover + .scan-shade { opacity: .38; }
 }
@@ -301,15 +303,12 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   .hero-hover-label span:first-child { left: 23.5%; }
   .hero-hover-label span:last-child { left: var(--hero-nav-left, 77%); }
   .hero-hover-prompt span:last-child { left: var(--rail); }
+  .site-header:has(.navigation a[href="#index"]:is(:hover, :focus-visible)) + .home-view .hero-scan-stack {
+    --project-paper-brightness: .62;
+  }
   .site-header:has(.navigation a[href="#index"]:is(:hover, :focus-visible)) + .home-view .scan-piece--projects .scan-shade,
   .site-header:has(.navigation [data-panel="about"]:is(:hover, :focus-visible)) + .home-view .scan-piece--portrait .scan-shade {
     opacity: .38;
-  }
-  .site-header:has(.navigation :is(a[href="#index"], [data-panel="about"]):is(:hover, :focus-visible)) + .home-view .hero-scan-stack {
-    --paper-clip-tone: .62;
-  }
-  .site-header:has(.navigation [data-panel="about"]:is(:hover, :focus-visible)) + .home-view .hero-scan-stack {
-    --back-paper-tone: .62;
   }
   .site-header:has(.navigation a[href="#index"]:is(:hover, :focus-visible)) + .home-view [data-hero-label="projects"],
   .home-view:has(.scan-piece--projects .scan-hotspot:is(:hover, :focus-visible)) [data-hero-label="projects"],
@@ -328,7 +327,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
 .scan-piece--projects {
   --outline: 6.57% 0.00%, 98.95% 2.63%, 96.90% 49.67%, 95.01% 49.71%,
     95.75% 39.88%, 57.04% 38.17%, 52.73% 95.63%, 91.28% 97.25%,
-    92.70% 77.86%, 95.69% 77.82%, 94.80% 98.80%, 0.00% 96.48%,
+    92.70% 77.86%, 95.69% 77.82%, 95.69% 100%, 0.00% 100%,
     0.26% 91.99%, 35.50% 91.13%, 33.72% 50.48%, 3.10% 51.45%,
     6.57% 0.00%;
 }
@@ -428,7 +427,7 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
   width: min(100%, 320px);
   transform-origin: left center;
 }
-.index-preview h2, .reader-editorial .page-caption h2 {
+.index-preview h2, .reader-editorial .page-caption h2, .editorial-experience h3 {
   margin: 0;
   font: 400 1.125rem/1.0625 var(--results);
   letter-spacing: normal;
@@ -588,7 +587,7 @@ body[data-view="reader"] { overflow: hidden; overscroll-behavior-y: none; }
 }
 .experience-row:not(:has(.experience-year))::before { grid-column: 2 / -1; }
 .experience-row p { margin: 0; overflow-wrap: anywhere; }
-.editorial-experience h3, .experience-year, .experience-company { font: 400 1rem/1.15 var(--results); }
+.experience-year, .experience-company { font: 400 1rem/1.15 var(--results); }
 .experience-year { grid-column: 1; }
 .experience-team { grid-column: 2; }
 .experience-row .experience-type {
