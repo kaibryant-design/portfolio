@@ -5,10 +5,8 @@ let stackEntries = [];
 let stackFrame = 0;
 let stackScrollPosition = 0;
 let stackPlayback = null;
-let stackGesture = 0;
 let stackGestureStart = 0;
 let stackTouchGesture = false;
-let stackTouching = false;
 let lastStackWheel = -Infinity;
 let stackScrollStop = null;
 
@@ -153,31 +151,22 @@ async function playStackBoundary(entry, direction) {
       animation.cancel();
       const destination = stackBoundary(entry);
       seekStackReader(forward ? destination.end : destination.start);
-      if (stackTouchGesture) holdStackScroll();
+      stackScrollStop = stackScrollPosition;
       setStackScrollLocked(false);
       scheduleReaderLens();
     }
   }
 }
 
-function holdStackScroll() {
-  stackScrollStop = { top: stackScrollPosition, gesture: stackGesture, time: performance.now() };
-}
-
 function beginStackGesture(touch = false) {
-  stackGesture++;
-  stackGestureStart = window.scrollY;
+  stackGestureStart = stackScrollPosition;
   stackTouchGesture = touch;
   stackScrollStop = null;
 }
 
-window.addEventListener("touchstart", () => {
-  stackTouching = true;
-  beginStackGesture(true);
+window.addEventListener("touchstart", event => {
+  if (event.touches.length === 1) beginStackGesture(true);
 }, { passive: true });
-for (const type of ["touchend", "touchcancel"]) {
-  window.addEventListener(type, event => { stackTouching = event.touches.length > 0; }, { passive: true });
-}
 window.addEventListener("wheel", event => {
   if (event.ctrlKey || event.metaKey || !event.deltaY) return;
   if (event.timeStamp - lastStackWheel > 120) beginStackGesture();
@@ -196,16 +185,9 @@ function handleStackScroll() {
     return;
   }
 
-  if (stackScrollStop) {
-    const stop = stackScrollStop;
-    const sameGesture = stop.gesture === stackGesture;
-    const recentInput = stackTouching || performance.now() - lastStackWheel < 120 ||
-      performance.now() - stop.time < 260;
-    if (sameGesture && recentInput) {
-      if (Math.abs(top - stop.top) > .5) seekStackReader(stop.top);
-      return;
-    }
-    stackScrollStop = null;
+  if (stackScrollStop !== null) {
+    if (Math.abs(top - stackScrollStop) > .5) seekStackReader(stackScrollStop);
+    return;
   }
 
   const previous = stackScrollPosition;
@@ -215,15 +197,21 @@ function handleStackScroll() {
   const entries = forward ? stackEntries : [...stackEntries].reverse();
   for (const entry of entries) {
     const { start, end } = stackBoundary(entry);
-    // Give the sticky sheet a small amount of travel before the landing commits.
+    const edge = forward ? start : end;
+    const approaching = forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2;
+    if (approaching && (forward ? previous < edge && top >= edge - .5 : previous > edge && top <= edge + .5)) {
+      seekStackReader(edge);
+      stackScrollStop = stackScrollPosition;
+      return;
+    }
+
+    // A gesture that starts at the edge still needs a short push to commit.
     const resistance = stackTouchGesture ? Math.min(110, (end - start) * .3) : Math.min(60, (end - start) * .2);
     const threshold = forward ? start + resistance : end - resistance;
     if (forward ? previous < threshold && top >= threshold : previous > threshold && top <= threshold) {
-      const edge = forward ? start : end;
-      if (stackTouchGesture && (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2)) {
-        // Finish arriving at the boundary before a continuing gesture can turn it.
+      if (approaching) {
         seekStackReader(edge);
-        holdStackScroll();
+        stackScrollStop = stackScrollPosition;
       } else {
         playStackBoundary(entry, forward ? 1 : -1);
       }
@@ -321,6 +309,7 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
     window.scrollTo({ top: origin?.stackScroll ?? stackReaderTop(destination), behavior: "instant" });
   }
   updateStackReader();
+  beginStackGesture();
   scheduleReaderLens();
 
   if (focus) {

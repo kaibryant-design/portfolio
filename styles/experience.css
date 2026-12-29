@@ -795,22 +795,30 @@ img[data-artwork-pending] { visibility: hidden; }
 }
 .reader-curtain { position: fixed; z-index: 11; inset: 0; background: var(--ink); }
 .reader-bar {
+  --reader-nav-top: max(8px, env(safe-area-inset-top));
   position: absolute;
   z-index: 6;
-  inset: 0;
+  inset: 0 0 auto;
+  height: calc(var(--reader-nav-top) + 76px);
   pointer-events: none;
   color: var(--ivory);
   font: 400 .875rem/1 var(--results);
+}
+.reader-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(1 1 1 / .72), rgb(1 1 1 / .63) 44%, transparent);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(black 44%, transparent);
 }
 #reader-back {
   position: absolute;
   display: grid;
   align-items: center;
   min-height: 44px;
-  padding-inline: 12px;
-  color: var(--ink);
-  background: var(--ivory);
-  top: var(--reader-top);
+  color: inherit;
+  top: var(--reader-nav-top);
   left: var(--reader-left);
   pointer-events: auto;
 }
