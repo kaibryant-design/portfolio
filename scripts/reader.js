@@ -23,7 +23,7 @@ function caseHash(project) { return `#project/${project.id}`; }
 
 function readerRouteIndex(page, previewId, previewImage) {
   if (previewId) {
-    const kind = previewImage || narrow.matches ? "art" : "editorial";
+    const kind = previewImage ? "art" : "editorial";
     return readerSheets.findIndex(sheet => sheet.previewId === previewId && sheet.kind === kind);
   }
   // Numbered links refer to the original sheets, so bookmarks still open the same case studies.
@@ -65,7 +65,7 @@ function makeReaderSheets(project) {
     const coverArt = { kind: "art", previewId, title: `${title} email preview`,
       source: projectArtwork(caseFolder, "preview"), image: "", position: "50% 50%", alt: `${title} email design`,
       videoSource: preview.motion ? projectArtwork(caseFolder, "preview", "mp4") : null };
-    const cover = narrow.matches || coverArtOnLeft ? [coverArt, coverCopy] : [coverCopy, coverArt];
+    const cover = coverArtOnLeft && !narrow.matches ? [coverArt, coverCopy] : [coverCopy, coverArt];
     return [...cover.map(sheet => ({ ...sheet, chapter: previewId })), ...story];
   }) ?? [
     { ...project, kind: "art", title: "The detail", position: `${x} 66%`, zoom: true,
