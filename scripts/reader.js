@@ -352,7 +352,7 @@ function openProject(project) {
   }
   history.pushState({ fromIndex }, "", caseHash(project));
   if (visibleCover && !reduceMotion.matches && typeof work.animate === "function") {
-    expandReaderArt(imageBox, source);
+    animateReaderCover(source, imageBox);
   } else {
     renderRoute();
   }
@@ -369,6 +369,14 @@ function closeProject() {
 
 function routeFromLocation() {
   const view = document.body.dataset.view;
+  if (location.hash === "#index" && view === "reader-stack" && currentProject &&
+      !readerReveal && !reduceMotion.matches && typeof work.animate === "function") {
+    const image = indexCoverImage(currentProject);
+    if (image) {
+      animateReaderCover(image, null, { returning: true });
+      return;
+    }
+  }
   const wallTerritory = studioWallTerritory();
   if (wallTerritory || view === "studio-wall" || studioWallTransition) {
     transitionStudioWall(wallTerritory);

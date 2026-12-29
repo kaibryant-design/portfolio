@@ -786,6 +786,7 @@ img[data-artwork-pending] { visibility: hidden; }
 .reader-resizing .reader-editorial .page-caption,
 .reader-resizing :is(.editorial-experience, .case-figures),
 .reader-resizing .reader-editorial .editorial-image { opacity: var(--reader-reveal); }
+.reader-cover-moving { visibility: hidden; }
 .reader-entry-art {
   position: fixed;
   z-index: 2;
