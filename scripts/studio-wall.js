@@ -85,6 +85,8 @@ const studioCanvas = document.querySelector("#studio-wall-canvas");
 const studioReturn = document.querySelector("#studio-wall-return");
 let studioWallTransition = null;
 let studioDrag = null;
+let studioTouch = null;
+let studioTouchGlide = 0;
 let studioTile = null;
 let studioLoop = null;
 
@@ -210,6 +212,7 @@ function wrapStudioScroll() {
 }
 
 function positionStudioWall(territory) {
+  stopStudioTouchGlide();
   const region = studioTile.querySelector(`[data-territory="${territory.id}"]`);
   const gap = parseFloat(getComputedStyle(studioCanvas).columnGap);
   const inset = narrow.matches ? -gap : (region.offsetWidth - studioViewport.clientWidth) / 2;
@@ -231,22 +234,11 @@ function showStudioWall(territory, { focus, reposition }) {
   }
 }
 
-function restoreFromStudioWall(focus) {
-  const position = history.state?.studioReturn;
-  if (!position) return false;
-  for (const [index, page] of [...pages.querySelectorAll(".editorial-overview")].entries()) {
-    page.scrollTop = position.scroll[index] ?? 0;
-  }
-  if (!focus) return true;
-  const link = [...work.querySelectorAll("[data-studio-wall]")].find(link => !link.hidden && link.hash === position.anchor);
-  (link || returnLink).focus({ preventScroll: true });
-  return true;
-}
-
 function openStudioWall(link, territory) {
-  if (motion || drag || readerReveal) return;
-  const scroll = [...pages.querySelectorAll(".editorial-overview")].map(page => page.scrollTop);
-  history.replaceState({ ...history.state, studioReturn: { anchor: link.hash, scroll } }, "");
+  if (readerReveal) return;
+  history.replaceState({
+    ...history.state, studioReturn: { anchor: link.hash, stackScroll: window.scrollY }
+  }, "");
   history.pushState({
     studioOrigin: { hash: location.hash || "#index", title: territory.title }
   }, "", link.hash);
@@ -319,23 +311,71 @@ studioReturn.addEventListener("click", event => {
 
 studioViewport.addEventListener("scroll", wrapStudioScroll, { passive: true });
 
+function stopStudioTouchGlide() {
+  cancelAnimationFrame(studioTouchGlide);
+  studioTouchGlide = 0;
+}
+
+function glideStudioTouch(velocity) {
+  stopStudioTouchGlide();
+  let previous = performance.now();
+  function move(now) {
+    studioTouchGlide = 0;
+    if (studioWall.hidden || studioWall.inert || Math.abs(velocity) < .045) return;
+    const elapsed = Math.min(32, now - previous);
+    scrollStudioTo(studioViewport.scrollLeft + velocity * elapsed);
+    velocity *= Math.exp(-elapsed / 125);
+    previous = now;
+    studioTouchGlide = requestAnimationFrame(move);
+  }
+  studioTouchGlide = requestAnimationFrame(move);
+}
+
 studioViewport.addEventListener("wheel", event => {
   if (!studioLoop || event.ctrlKey || event.metaKey || !event.cancelable) return;
   const delta = Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (!delta) return;
   event.preventDefault();
+  stopStudioTouchGlide();
   const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? studioViewport.clientWidth : 1;
   scrollStudioTo(studioViewport.scrollLeft + delta * unit);
 }, { passive: false });
 
 studioViewport.addEventListener("pointerdown", event => {
-  if (event.pointerType === "touch" || event.button !== 0 || !event.isPrimary) return;
+  stopStudioTouchGlide();
+  if (event.pointerType === "touch") {
+    studioTouch = event.isPrimary ? {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      lastY: event.clientY, time: event.timeStamp, velocity: 0, axis: null
+    } : null;
+    return;
+  }
+  if (event.button !== 0 || !event.isPrimary) return;
   studioDrag = { id: event.pointerId, x: event.clientX };
   studioViewport.setPointerCapture(event.pointerId);
   studioViewport.dataset.dragging = "";
 });
 
 studioViewport.addEventListener("pointermove", event => {
+  if (studioTouch?.id === event.pointerId) {
+    const touch = studioTouch;
+    if (!touch.axis) {
+      const x = Math.abs(event.clientX - touch.x);
+      const y = Math.abs(event.clientY - touch.y);
+      if (Math.max(x, y) < 8) return;
+      touch.axis = y > x ? "vertical" : "horizontal";
+    }
+    // The browser still owns horizontal pans and pinch zoom.
+    if (touch.axis === "vertical") {
+      const delta = touch.lastY - event.clientY;
+      const elapsed = Math.max(8, event.timeStamp - touch.time);
+      scrollStudioTo(studioViewport.scrollLeft + delta);
+      touch.velocity = Math.max(-2.5, Math.min(2.5, delta / elapsed));
+      touch.lastY = event.clientY;
+      touch.time = event.timeStamp;
+    }
+    return;
+  }
   if (studioDrag?.id !== event.pointerId) return;
   scrollStudioTo(studioViewport.scrollLeft + studioDrag.x - event.clientX);
   studioDrag.x = event.clientX;
@@ -343,6 +383,14 @@ studioViewport.addEventListener("pointermove", event => {
 
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
   studioViewport.addEventListener(type, event => {
+    if (studioTouch?.id === event.pointerId) {
+      const touch = studioTouch;
+      studioTouch = null;
+      if (type === "pointerup" && touch.axis === "vertical" && event.timeStamp - touch.time < 80) {
+        glideStudioTouch(touch.velocity);
+      }
+      return;
+    }
     if (studioDrag?.id !== event.pointerId) return;
     studioDrag = null;
     delete studioViewport.dataset.dragging;

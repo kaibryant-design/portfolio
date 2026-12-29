@@ -538,144 +538,106 @@ function indexCoverImage(project) {
     anchor => anchor.dataset.indexProject === project.id)?.querySelector("img");
 }
 
-function beginReaderResize(image, closing = false) {
-  stopReaderCoverPreview();
+async function expandReaderArt(thumb, image) {
   const curtain = document.createElement("div");
   curtain.className = "reader-curtain";
   curtain.setAttribute("aria-hidden", "true");
   document.body.append(curtain);
-  work.classList.add("reader-resizing");
-  work.classList.toggle("reader-closing", closing);
-  header.inert = indexView.inert = work.inert = true;
+
+  const coverArt = image.cloneNode();
+  coverArt.className = "reader-entry-art";
+  coverArt.alt = "";
+  coverArt.setAttribute("aria-hidden", "true");
+  coverArt.draggable = false;
 
   const animations = [];
-  const resize = {
-    curtain,
-    artwork: null,
-    animate(element, frames, timing) {
-      const animation = element.animate(frames, { fill: "both", ...timing });
-      animations.push(animation);
-      return animation.finished;
-    },
+  const reveal = {
     cancel() {
       for (const animation of animations) animation.cancel();
       curtain.remove();
-      resize.artwork?.remove();
+      coverArt.remove();
       image.classList.remove("is-lifted");
       header.inert = indexView.inert = work.inert = false;
-      work.classList.remove("reader-resizing", "reader-closing");
+      work.classList.remove("reader-resizing");
     }
   };
-  readerReveal = resize;
-  return resize;
-}
+  readerReveal = reveal;
+  work.classList.add("reader-resizing");
+  renderRoute({ focus: false, keepIndexVisible: true });
+  header.inert = indexView.inert = work.inert = true;
 
-function readerResizeFrames(thumb) {
-  const stage = binder.parentElement.getBoundingClientRect();
-  const count = narrow.matches ? 1 : 2;
-  return [
-    {
-      left: `${thumb.left - stage.left}px`, top: `${thumb.top - stage.top}px`,
-      width: `${thumb.width * count}px`, height: `${thumb.height}px`,
-      "--reader-page-width": `${thumb.width}px`, "--reader-reveal": 0,
-      clipPath: `inset(0 ${count === 2 ? 50 : 0}% 0 0)`
-    },
-    {
-      left: "0px", top: "0px", width: `${stage.width}px`, height: `${stage.height}px`,
-      "--reader-page-width": `${stage.width / count}px`, "--reader-reveal": 1,
-      clipPath: "inset(0 0% 0 0)"
-    }
-  ];
-}
+  const spread = stackReader.querySelector(".stack-reader-spread");
+  const cover = spread?.querySelector(".reader-art .page-image");
+  if (!cover?.getBoundingClientRect().height) {
+    renderRoute();
+    return;
+  }
+  const spreadBox = spread.getBoundingClientRect();
+  const coverBox = cover.getBoundingClientRect();
+  const cardWidth = Math.min(300, thumb.width * .9, innerWidth * .67, innerHeight * .42);
+  const cardHeight = cardWidth * 1.245;
+  const card = {
+    left: (innerWidth - cardWidth) / 2, top: (innerHeight - cardHeight) / 2,
+    width: cardWidth, height: cardHeight
+  };
+  const travel = 435;
+  const dwell = 145;
+  const expand = 650;
+  const duration = travel + dwell + expand;
 
-async function animateReaderResize(resize, thumb, opening) {
-  const [indexFrame, spread] = readerResizeFrames(thumb);
-  const width = Math.min(300, thumb.width * .9, innerWidth * .67, innerHeight * .42);
-  const height = width * 1.245;
-  const [card] = readerResizeFrames({
-    left: (innerWidth - width) / 2, top: (innerHeight - height) / 2, width, height
-  });
-  const travel = { duration: 435, easing: "cubic-bezier(.34,.10,.2,1)" };
-  const expand = { duration: 650, easing: "cubic-bezier(.28,.04,.22,1)" };
-  const pause = 145;
-  const duration = travel.duration + pause + expand.duration;
-  const copyBlocks = opening ? [] : [...pages.querySelectorAll(
-    "[data-reader-copy]:not(.visually-hidden) > *, .editorial-experience, .case-figures, .case-preview-detail")];
-  // Let the copy travel with the contracting spread while it fades.
-  const copyLead = copyBlocks.length ? 70 : 0;
-  const first = opening ? travel : expand;
-  const last = opening ? expand : travel;
-  // A single timeline carries the cover through the dwell, even when mobile painting pauses between frames.
-  const frames = [
-    { ...(opening ? indexFrame : spread), offset: 0, easing: first.easing },
-    { ...card, offset: first.duration / duration },
-    { ...card, offset: (first.duration + pause) / duration, easing: last.easing },
-    { ...(opening ? spread : indexFrame), offset: 1 }
-  ];
-  const shade = opening
-    ? [{ opacity: 0 }, { opacity: 1 }]
-    : [{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0 }];
-  const shadeTiming = opening
-    ? { ...travel, duration: 350 }
-    : { ...travel, delay: copyLead + expand.duration + pause };
+  function bounds(box) {
+    return { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` };
+  }
 
+  function clip(box) {
+    return `inset(${box.top - spreadBox.top}px ${spreadBox.right - box.left - box.width}px ` +
+      `${spreadBox.bottom - box.top - box.height}px ${box.left - spreadBox.left}px)`;
+  }
+
+  function sequence(start, center, end) {
+    return [
+      { ...start, offset: 0, easing: "cubic-bezier(.34,.10,.2,1)" },
+      { ...center, offset: travel / duration },
+      { ...center, offset: (travel + dwell) / duration, easing: "cubic-bezier(.28,.04,.22,1)" },
+      { ...end, offset: 1 }
+    ];
+  }
+
+  function animate(element, frames, timing) {
+    const animation = element.animate(frames, { fill: "both", ...timing });
+    animations.push(animation);
+    return animation.finished;
+  }
+
+  image.classList.add("is-lifted");
+  work.append(coverArt);
   let deadline;
   try {
     await Promise.race([
       Promise.all([
-        ...copyBlocks.map((copy, order) => resize.animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
-          delay: Math.min(order, 2) * 24,
-          duration: 280,
-          easing: "cubic-bezier(.32,.12,.35,1)"
-        })),
-        resize.animate(binder, frames, { duration, delay: copyLead }),
-        resize.animate(resize.curtain, shade, shadeTiming)
+        animate(coverArt, sequence(bounds(thumb), bounds(card), bounds(coverBox)), { duration }),
+        animate(coverArt, [{ opacity: 1 }, { opacity: 0 }], { delay: duration - 225, duration: 225 }),
+        animate(spread, sequence({ clipPath: clip(thumb), "--reader-reveal": 0 },
+          { clipPath: clip(card), "--reader-reveal": 0 },
+          { clipPath: "inset(0)", "--reader-reveal": 1 }), { duration }),
+        animate(curtain, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" })
       ]),
-      new Promise(resolve => { deadline = setTimeout(resolve, copyLead + duration + 180); })
+      new Promise(resolve => { deadline = setTimeout(resolve, duration + 180); })
     ]);
   } catch (error) {
-    if (readerReveal === resize && error.name !== "AbortError") console.warn("Could not resize the reader.", error);
+    if (readerReveal === reveal && error.name !== "AbortError") console.warn("Could not expand the project cover.", error);
   } finally {
     clearTimeout(deadline);
   }
-  if (readerReveal === resize) renderRoute();
-}
-
-function expandReaderArt(source, image) {
-  const resize = beginReaderResize(image);
-  renderRoute({ focus: false, keepIndexVisible: true });
-  image.classList.add("is-lifted");
-  animateReaderResize(resize, source, true);
-}
-
-function collapseReaderArt(project) {
-  const image = indexCoverImage(project);
-  if (!image) {
-    renderRoute();
-    return;
-  }
-  finishMotion();
-  const resize = beginReaderResize(image, true);
-  renderPages();
-  setView("index");
-  indexView.hidden = header.hidden = false;
-  window.scrollTo(0, history.state?.indexScroll || 0);
-
-  let target = image.getBoundingClientRect();
-  if (!Number.isFinite(history.state?.indexScroll) || target.bottom <= 0 || target.top >= innerHeight) {
-    image.scrollIntoView({ block: "center", behavior: "instant" });
-    target = image.getBoundingClientRect();
-  }
-  image.classList.add("is-lifted");
-  if (currentPage !== 0) {
-    const art = image.cloneNode();
-    art.className = "reader-return-art";
-    art.alt = "";
-    art.setAttribute("aria-hidden", "true");
-    binder.append(art);
-    resize.artwork = art;
-  }
-  animateReaderResize(resize, target, false);
+  if (readerReveal !== reveal) return;
+  reveal.cancel();
+  readerReveal = null;
+  setView("reader-stack");
+  indexView.hidden = header.hidden = true;
+  window.scrollTo({ top: 0, behavior: "instant" });
+  updateStackReader();
+  syncReaderPreviews();
+  returnLink.focus({ preventScroll: true });
 }
 
 renderRoute({ focus: Boolean(location.hash) });

@@ -1,13 +1,12 @@
-# Working Drafts book prototype
+# Working Drafts portfolio
 
 Open `index.html` directly or serve this folder as a static site. No build step is required.
 
 Run `npm run dev` from this folder and open [the local preview](http://127.0.0.1:4174/). The script uses Python 3’s static file server and requires no npm dependencies.
 
 - The landing page uses the original hero scan. Hover or focus a visible piece to mute the rest of the composition. The back sheet and **Projects** in the header open the project index. The desktop heading and project preview stay in place as the covers scroll. After scrolling stops, the nearest cover settles toward the center.
-- Select a cover to bring it to the center, pause briefly, and expand it into the flat viewport spread. Each desktop page takes half the width, and phones show one full-width page. After the resize, turn with page clicks, arrow keys, corner dragging on desktop or swiping on mobile.
-- Use the reader’s upper-left **Project index** link or browser Back to shrink the spread to a centered card before it returns to the index. The index restores scroll position and project focus. Reduced motion skips the transitions and page turns.
-- The earlier project anthology remains accessible at `#work` for comparison.
+- Select a cover to bring it to the center, pause briefly, and expand it into the opening spread. Projects scroll continuously, with a paper stack at each Email Collection case-study boundary.
+- The upper-left **Project index** link and browser Back restore the index scroll position and project focus. Reduced motion opens the reader directly and keeps the case studies in a continuous scroll.
 
 ## Add portfolio images
 
@@ -38,7 +37,7 @@ Use one folder per brand inside `assets/projects/email-collection/`.
 | `ac-products/` | `preview.webp`, `preview-inset.webp`, `intro-01.webp`, `approach-01.webp`, `approach-02.webp` |
 
 - `preview.webp` fills the full-bleed page. Keep important content near the center so it survives cropping on narrow screens.
-- For case studies with cover motion, place the silent H.264 video at `preview.mp4` and use the same opening frame for `preview.webp`. Vitaminesperpost, MUSE, Motocross4U, and AC Products have motion enabled in `scripts/projects.js`. The reader loops it after the turn and uses the still for reduced motion.
+- For case studies with cover motion, place the silent H.264 video at `preview.mp4` and use the same opening frame for `preview.webp`. Vitaminesperpost, MUSE, Motocross4U, and AC Products have motion enabled in `scripts/projects.js`. The reader loops it while the preview is in view and uses the still for reduced motion.
 - `preview-inset.webp` fills the smaller 2:3 slot below the metadata.
 - `intro-01.webp` and `approach-01.webp` fill the existing images on the story spread. AC Products has a second image on its Design approach page.
 - Use `email-collection/closing/image-01.webp` through `image-03.webp` for the final CTA spread.

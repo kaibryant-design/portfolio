@@ -11,16 +11,18 @@
   <link rel="prefetch" href="./assets/placeholders/barocci.webp" as="image">
   <link rel="prefetch" href="./assets/placeholders/monet.webp" as="image">
   <link rel="preload" href="./assets/fonts/Results-Letter-Regular.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="styles/book.css?v=981a18fecf">
-  <link rel="stylesheet" href="styles/experience.css?v=b5da925c75">
+  <link rel="stylesheet" href="styles/base.css?v=a76618d354">
+  <link rel="stylesheet" href="styles/experience.css?v=81d8ace27f">
   <link rel="stylesheet" href="styles/studio-wall.css?v=784e1c09e2">
-  <script src="scripts/page-curl.js?v=26a6e6d4bf" defer></script>
+  <link rel="stylesheet" href="styles/stack-reader.css?v=854264b2b1">
   <script src="scripts/artwork.js?v=354ece1e4e" defer></script>
   <script src="scripts/projects.js?v=5fab6513fe" defer></script>
   <script src="scripts/sound.js?v=907dd2b29b" defer></script>
-  <script src="scripts/reader.js?v=57cfe77cb8" defer></script>
-  <script src="scripts/studio-wall.js?v=ea322cbd61" defer></script>
-  <script src="scripts/experience.js?v=109a2b4b96" defer></script>
+  <script src="scripts/reader.js?v=afe077aae3" defer></script>
+  <script src="scripts/studio-wall.js?v=b4caffb460" defer></script>
+  <script src="scripts/reader-previews.js?v=c05460e723" defer></script>
+  <script src="scripts/stack-reader.js?v=e508bfac87" defer></script>
+  <script src="scripts/experience.js?v=93739f083d" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -94,26 +96,8 @@
     <div class="reader-bar" id="reader-bar" hidden>
       <a id="reader-back" href="#index">← Project index</a>
       <h1 class="visually-hidden" id="reader-title"></h1>
-      <span id="reader-position" aria-hidden="true"></span>
-      <button id="reader-preview-toggle" class="cover-playback" type="button" hidden></button>
     </div>
-    <section class="book-section" aria-label="Browse Working Drafts">
-      <div class="book-stage">
-        <div class="binder" id="binder" data-open="false">
-          <div class="board" aria-hidden="true"></div>
-          <div class="pages" id="pages" hidden></div>
-          <button class="binder-cover page-position" id="open-binder" type="button" aria-label="Open portfolio: Working Drafts">
-            <span class="cover-label">
-              <span class="cover-title">Working<br><em>Drafts</em></span>
-              <span class="cover-author">Portfolio by Kai Bryant</span>
-            </span>
-            <span class="cover-print" aria-hidden="true"></span>
-          </button>
-          <div id="sheet-layer" aria-hidden="true" inert></div>
-        </div>
-      </div>
-      <span id="book-announcement" class="visually-hidden" role="status"></span>
-    </section>
+    <div id="stack-reader" class="stack-reader"></div>
   </main>
 
   <main class="studio-wall" id="studio-wall" aria-labelledby="studio-wall-title" hidden>
@@ -151,7 +135,7 @@
   </template>
 
   <template id="project-page-template">
-    <article class="project-page page-position">
+    <article class="project-page">
       <img class="page-image" alt="" draggable="false">
       <div class="page-caption" data-reader-copy>
         <h2></h2>

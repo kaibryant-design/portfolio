@@ -20,17 +20,12 @@
   --rail: clamp(24px, calc(3.75vw - 24px), 48px);
   --grid-columns: repeat(12, minmax(0, 1fr));
 }
-@property --reader-page-width {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
 @property --reader-reveal {
   syntax: "<number>";
   inherits: true;
   initial-value: 1;
 }
-body:not([data-view="book"]) {
+body {
   background: var(--ink);
   color: var(--ivory);
   font: 200 1rem/1.0625 var(--results);
@@ -42,15 +37,25 @@ body:not([data-view="book"]) {
   inset: 0;
   pointer-events: none;
 }
-body[data-view="reader"] > .viewport-lens { --lens-edge: 15%; }
+body[data-view="reader-stack"] > .viewport-lens {
+  --lens-edge: 15%;
+}
+body[data-view="reader-stack"]:has(.stack-reader-locked) > .viewport-lens { visibility: hidden; }
 
 @supports (backdrop-filter: blur(1px)) and (mask-image: radial-gradient(black, transparent)) {
   .viewport-lens {
     backdrop-filter: blur(clamp(.78px, .12vw, 1.5px));
-    mask-image: radial-gradient(ellipse closest-side at center,
+    --lens-vignette: radial-gradient(ellipse closest-side at center,
       transparent calc(100% - 2 * var(--lens-edge)),
       rgb(0 0 0 / .16) calc(100% - 1.3 * var(--lens-edge)),
       rgb(0 0 0 / .5) calc(100% - .55 * var(--lens-edge)), black 100%);
+    mask-image: var(--lens-vignette);
+  }
+  body[data-view="reader-stack"] > .viewport-lens {
+    mask-image: var(--lens-vignette), var(--reader-art-mask, linear-gradient(transparent, transparent));
+    mask-composite: intersect;
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
   }
 }
 @media (forced-colors: active) {
@@ -89,8 +94,6 @@ body::after {
   font-family: var(--results);
   pointer-events: none;
 }
-body[data-view="book"] .site-header { position: absolute; }
-body[data-view="book"] .portfolio { padding-top: 4.75rem; }
 .site-path {
   grid-column: 1 / span 4;
   display: flex;
@@ -136,7 +139,7 @@ body[data-view="index"] .site-header:not([data-index-entry-nav]) .site-path-trai
 }
 .navigation a, .navigation button { padding: 0; color: inherit; text-transform: inherit; pointer-events: auto; }
 .navigation a[aria-current="page"], .navigation a:hover, .navigation button:hover { color: inherit; }
-body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
+body :focus-visible { outline-color: currentColor; }
 .reader-art :focus-visible { outline-color: var(--ivory); }
 .home-view {
   -webkit-user-select: none;
@@ -444,7 +447,6 @@ body:not([data-view="book"]) :focus-visible { outline-color: currentColor; }
 }
 .index-open-link:hover, .reader-editorial .case-link:hover { text-decoration: underline; }
 
-body[data-view="reader"] { overflow: hidden; overscroll-behavior-y: none; }
 .portfolio.is-reader {
   --reader-top: max(var(--rail), env(safe-area-inset-top));
   --reader-right: max(var(--rail), env(safe-area-inset-right));
@@ -456,44 +458,9 @@ body[data-view="reader"] { overflow: hidden; overscroll-behavior-y: none; }
   overflow: clip;
   color: var(--ink);
 }
-.is-reader .book-section { width: 100%; }
-.is-reader .binder {
-  --page-width: var(--reader-page-width);
-  position: absolute;
-  top: 0;
-  left: 0;
-  perspective: 5300px;
-  touch-action: pinch-zoom;
-}
-.is-reader .binder.reader-zoomed { touch-action: auto; }
-/* Let live captions sit above the lens. The turning sheet still uses the book's 3D context. */
-.is-reader:not(.reader-resizing) .binder:not([data-busy]) {
-  transform: none;
-  perspective: none;
-}
-.is-reader:not(.reader-resizing) .binder:not([data-busy]) .reader-editorial {
-  isolation: auto;
-}
-.is-reader:not(.reader-resizing) .binder:not([data-busy]) .reader-editorial :is(.page-caption, .editorial-experience, .case-figures figcaption) {
-  z-index: 6;
-}
 .portfolio.is-reader.reader-resizing { position: fixed; inset: 0; z-index: 12; }
 .reader-resizing .reader-bar { visibility: hidden; }
-.is-reader .page-turn-zone[aria-disabled="true"] { cursor: default; }
-.is-reader .book-stage {
-  --page-height: 100dvh;
-  --reader-final-page-width: 50vw;
-  --reader-page-width: var(--reader-final-page-width);
-  position: relative;
-  width: 100%;
-  height: var(--page-height);
-  padding: 0;
-}
-.is-reader .project-page, .is-reader .sheet-face { border-radius: 0; }
-.is-reader .board, .is-reader .project-page::before { display: none; }
-.is-reader .sheet-face::after {
-  background: linear-gradient(90deg, rgb(1 1 1 / .3), transparent 40%, rgb(238 238 238 / .18));
-}
+.is-reader .project-page { border-radius: 0; }
 .reader-art { background: var(--ink); color: var(--ivory); }
 .reader-cover-preview {
   position: absolute;
@@ -816,27 +783,14 @@ img[data-artwork-pending] { visibility: hidden; }
   font: 400 .625rem/1.3 ui-monospace, monospace;
   text-transform: uppercase;
 }
-/* Keep the roles grid at its final size while the expanding page clips it. */
-.reader-resizing:not(.reader-closing) .editorial-overview:has(> .editorial-experience) {
-  inset: 0 auto auto 0;
-  width: var(--reader-final-page-width);
-  height: var(--page-height);
-}
-.reader-resizing:not(.reader-closing) .reader-editorial .page-caption,
-.reader-resizing:not(.reader-closing) :is(.editorial-experience, .case-figures),
+.reader-resizing .reader-editorial .page-caption,
+.reader-resizing :is(.editorial-experience, .case-figures),
 .reader-resizing .reader-editorial .editorial-image { opacity: var(--reader-reveal); }
-.reader-resizing:not(.reader-closing) .editorial-experience {
-  opacity: clamp(0, calc((var(--reader-reveal) - .4) / .6), 1);
-  translate: 0 calc((1 - var(--reader-reveal)) * 18px);
-}
-.reader-return-art {
-  position: absolute;
-  z-index: 4;
-  inset: 0 auto 0 0;
-  width: var(--page-width);
-  height: 100%;
+.reader-entry-art {
+  position: fixed;
+  z-index: 2;
   object-fit: cover;
-  opacity: calc(1 - var(--reader-reveal));
+  pointer-events: none;
 }
 .reader-curtain { position: fixed; z-index: 11; inset: 0; background: var(--ink); }
 .reader-bar {
@@ -847,7 +801,7 @@ img[data-artwork-pending] { visibility: hidden; }
   color: var(--ivory);
   font: 400 .875rem/1 var(--results);
 }
-#reader-back, #reader-position {
+#reader-back {
   position: absolute;
   display: grid;
   align-items: center;
@@ -855,22 +809,12 @@ img[data-artwork-pending] { visibility: hidden; }
   padding-inline: 12px;
   color: var(--ink);
   background: var(--ivory);
-}
-#reader-back, #reader-position { top: var(--reader-top); }
-#reader-back {
+  top: var(--reader-top);
   left: var(--reader-left);
-  padding-inline-start: 0;
-  background: transparent;
   pointer-events: auto;
 }
-#reader-back[data-on-dark] { color: var(--ivory); }
 #reader-back:hover { text-decoration: underline; text-underline-offset: .22em; }
 #reader-back:focus-visible { outline-offset: 3px; }
-#reader-position {
-  right: var(--reader-right);
-  min-height: 0;
-  padding: 6px 8px;
-}
 .cover-playback {
   position: absolute;
   z-index: 4;
@@ -895,7 +839,6 @@ img[data-artwork-pending] { visibility: hidden; }
 }
 .cover-playback:focus-visible { outline-offset: 3px; }
 .cover-playback:hover { background: rgb(1 1 1 / .85); }
-.binder[data-busy] .cover-playback,
 .reader-resizing .cover-playback { visibility: hidden; }
 @media (hover: none), (pointer: coarse) {
   .cover-playback { opacity: 1; pointer-events: auto; }
@@ -946,7 +889,7 @@ img[data-artwork-pending] { visibility: hidden; }
 }
 @media (max-width: 660px) {
   .viewport-lens { --lens-edge: 12%; }
-  body[data-view="reader"] > .viewport-lens { --lens-edge: 9%; }
+  body[data-view="reader-stack"] > .viewport-lens { --lens-edge: 9%; }
   .site-path, .site-path-trail .label-text { gap: 6px; }
   .site-path { font-size: 1rem; }
   .navigation { grid-column: 5 / -1; gap: clamp(8px, 3vw, 20px); font-size: .8125rem; }
@@ -968,7 +911,6 @@ img[data-artwork-pending] { visibility: hidden; }
     background: var(--ink);
     box-shadow: 0 -12px var(--ink);
   }
-  .is-reader .book-stage { --reader-final-page-width: 100vw; }
   .reader-editorial .page-caption { top: calc(var(--reader-top) + 44px + var(--rail)); }
   .editorial-overview { gap: 22px; padding-top: calc(var(--reader-top) + 54px); }
   .editorial-overview .page-caption { top: auto; }
