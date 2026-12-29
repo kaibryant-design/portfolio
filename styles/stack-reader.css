@@ -15,12 +15,14 @@ body[data-view="reader-stack"] { overflow-x: clip; }
 .stack-reader-chapter {
   position: relative;
   isolation: isolate;
+  pointer-events: none;
 }
 .stack-reader-spread {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: var(--stack-viewport);
   background: var(--ivory);
+  pointer-events: auto;
 }
 
 .stack-reader .project-page {
@@ -58,6 +60,10 @@ body[data-view="reader-stack"] { overflow-x: clip; }
   position: sticky;
   top: 0;
   transform-origin: center top;
+}
+.stack-reader-spread[data-stack-waiting] {
+  visibility: hidden;
+  pointer-events: none;
 }
 .stack-reader-hold {
   position: sticky;

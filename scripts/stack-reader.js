@@ -5,6 +5,12 @@ let stackEntries = [];
 let stackFrame = 0;
 let stackScrollPosition = 0;
 let stackPlayback = null;
+let stackGesture = 0;
+let stackGestureStart = 0;
+let stackTouchGesture = false;
+let stackTouching = false;
+let lastStackWheel = -Infinity;
+let stackScrollStop = null;
 
 const stackSpreadSize = new ResizeObserver(entries => {
   for (const { target, borderBoxSize } of entries) {
@@ -26,7 +32,7 @@ function updateReaderLens() {
   let visibleBands = [{ top: 0, bottom: innerHeight }];
   // The sheets are full width. A later sheet covers the same vertical band
   // on every sheet below it, including portions held behind a stack landing.
-  for (const spread of [...stackReader.querySelectorAll(".stack-reader-spread")].reverse()) {
+  for (const spread of [...stackReader.querySelectorAll(".stack-reader-spread:not([data-stack-waiting])")].reverse()) {
     if (!visibleBands.length) break;
     const bounds = spread.getBoundingClientRect();
     const bands = visibleBands.map(band => ({
@@ -67,10 +73,11 @@ function clearStackReader() {
   stackFrame = 0;
   stackSpreadSize.disconnect();
   stackPlayback?.shade.cancel();
+  stackPlayback?.animation.cancel();
+  stackScrollStop = null;
   stackPlayback = null;
   setStackScrollLocked(false);
   clearReaderPreviews();
-  for (const { animation } of stackEntries) animation.cancel();
   stackEntries = [];
   stackReader.replaceChildren();
 }
@@ -90,12 +97,9 @@ function updateStackReader() {
   stackFrame = 0;
   stackScrollPosition = window.scrollY;
   if (work.hidden || stackPlayback) return;
-  const times = stackEntries.map(entry => {
+  for (const entry of stackEntries) {
     const { start, end } = stackBoundary(entry);
-    return stackScrollPosition >= (start + end) / 2 ? paperStackDuration : 0;
-  });
-  for (const [index, { animation }] of stackEntries.entries()) {
-    if (animation.currentTime !== times[index]) animation.currentTime = times[index];
+    entry.spread.toggleAttribute("data-stack-waiting", stackScrollPosition < (start + end) / 2);
   }
 }
 
@@ -116,7 +120,7 @@ function setStackScrollLocked(locked) {
 
 async function playStackBoundary(entry, direction) {
   if (stackPlayback || work.hidden || readerReveal) return;
-  const { animation, outgoing } = entry;
+  const { spread, outgoing } = entry;
   const { start, end } = stackBoundary(entry);
   const forward = direction > 0;
 
@@ -124,8 +128,10 @@ async function playStackBoundary(entry, direction) {
   seekStackReader(forward ? start : end);
   updateStackReader();
 
-  animation.currentTime = forward ? 0 : paperStackDuration;
-  animation.playbackRate = direction;
+  spread.removeAttribute("data-stack-waiting");
+  const animation = animatePaperStack(spread, {
+    returning: !forward, duration: paperStackDuration
+  });
   const shade = outgoing.animate([
     { "--stack-art-light": 1, offset: 0, easing: "ease-in" },
     { "--stack-art-light": .724, offset: .49, easing: "ease-out" },
@@ -133,9 +139,8 @@ async function playStackBoundary(entry, direction) {
     { "--stack-art-light": 1, offset: 1 }
   ], { duration: paperStackDuration, direction: forward ? "normal" : "reverse", fill: "both" });
 
-  const playback = { shade, top: stackScrollPosition };
+  const playback = { animation, shade, top: stackScrollPosition };
   stackPlayback = playback;
-  animation.play();
   try {
     await Promise.all([animation.finished, shade.finished]);
   } catch (error) {
@@ -144,15 +149,43 @@ async function playStackBoundary(entry, direction) {
     if (stackPlayback === playback) {
       stackPlayback = null;
       shade.cancel();
-      animation.pause();
-      animation.currentTime = forward ? paperStackDuration : 0;
+      spread.toggleAttribute("data-stack-waiting", !forward);
+      animation.cancel();
       const destination = stackBoundary(entry);
       seekStackReader(forward ? destination.end : destination.start);
+      if (stackTouchGesture) holdStackScroll();
       setStackScrollLocked(false);
       scheduleReaderLens();
     }
   }
 }
+
+function holdStackScroll() {
+  stackScrollStop = { top: stackScrollPosition, gesture: stackGesture, time: performance.now() };
+}
+
+function beginStackGesture(touch = false) {
+  stackGesture++;
+  stackGestureStart = window.scrollY;
+  stackTouchGesture = touch;
+  stackScrollStop = null;
+}
+
+window.addEventListener("touchstart", () => {
+  stackTouching = true;
+  beginStackGesture(true);
+}, { passive: true });
+for (const type of ["touchend", "touchcancel"]) {
+  window.addEventListener(type, event => { stackTouching = event.touches.length > 0; }, { passive: true });
+}
+window.addEventListener("wheel", event => {
+  if (event.ctrlKey || event.metaKey || !event.deltaY) return;
+  if (event.timeStamp - lastStackWheel > 120) beginStackGesture();
+  lastStackWheel = event.timeStamp;
+}, { passive: true });
+window.addEventListener("keydown", () => {
+  if (!stackPlayback) beginStackGesture();
+});
 
 function handleStackScroll() {
   scheduleReaderLens();
@@ -163,6 +196,18 @@ function handleStackScroll() {
     return;
   }
 
+  if (stackScrollStop) {
+    const stop = stackScrollStop;
+    const sameGesture = stop.gesture === stackGesture;
+    const recentInput = stackTouching || performance.now() - lastStackWheel < 120 ||
+      performance.now() - stop.time < 260;
+    if (sameGesture && recentInput) {
+      if (Math.abs(top - stop.top) > .5) seekStackReader(stop.top);
+      return;
+    }
+    stackScrollStop = null;
+  }
+
   const previous = stackScrollPosition;
   stackScrollPosition = top;
   if (top === previous) return;
@@ -171,10 +216,17 @@ function handleStackScroll() {
   for (const entry of entries) {
     const { start, end } = stackBoundary(entry);
     // Give the sticky sheet a small amount of travel before the landing commits.
-    const resistance = Math.min(60, (end - start) * .2);
+    const resistance = stackTouchGesture ? Math.min(110, (end - start) * .3) : Math.min(60, (end - start) * .2);
     const threshold = forward ? start + resistance : end - resistance;
     if (forward ? previous < threshold && top >= threshold : previous > threshold && top <= threshold) {
-      playStackBoundary(entry, forward ? 1 : -1);
+      const edge = forward ? start : end;
+      if (stackTouchGesture && (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2)) {
+        // Finish arriving at the boundary before a continuing gesture can turn it.
+        seekStackReader(edge);
+        holdStackScroll();
+      } else {
+        playStackBoundary(entry, forward ? 1 : -1);
+      }
       return;
     }
   }
@@ -226,10 +278,8 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
         stage.className = "stack-reader-entry";
         stage.append(spread);
         chapter.append(stage);
-        const animation = animatePaperStack(spread);
-        animation.pause();
-        animation.currentTime = 0;
-        stackEntries.push({ stage, spread, animation });
+        spread.setAttribute("data-stack-waiting", "");
+        stackEntries.push({ stage, spread });
       } else {
         chapter.append(spread);
       }
@@ -254,6 +304,7 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
   const storyButton = stackReader.querySelector("button[data-page-turn]");
   if (storyButton && storyStart) {
     storyButton.addEventListener("click", () => {
+      beginStackGesture();
       const entry = stackEntries.find(item => item.stage === storyStart);
       if (entry && window.scrollY < stackBoundary(entry).end - .5) {
         playStackBoundary(entry, 1);
