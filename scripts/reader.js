@@ -46,7 +46,43 @@ function numberFigures(figures, folder, slot) {
   }));
 }
 
+function makeStorySheets(project) {
+  const source = "assets/placeholders/story.svg";
+  const figure = caption => ({ source, caption, alt: "" });
+  const spreads = [{ ...project.overview, layout: "preview" }, ...project.spreads];
+  return spreads.flatMap(({ chapter, layout, visual, details, response, ...content }, index) => {
+    const page = { chapter, kind: "editorial", story: true };
+    if (layout === "preview") {
+      const art = { chapter, kind: "art", title: visual, placeholder: visual, source };
+      const intro = { ...page, ...content, caseLayout: "preview", previewInset: details?.length ? source : null,
+        insetLabel: details?.[0] };
+      return narrow.matches ? [intro, art] : [art, intro];
+    }
+    if (layout === "research") {
+      layout = "paired-images";
+      if (!narrow.matches) {
+        return [
+          { chapter, kind: "art", title: visual, placeholder: visual, source },
+          { ...page, ...response, lead: content, caseLayout: "approach", layout, figures: details.map(figure) }
+        ];
+      }
+    }
+    const intro = { ...page, ...content, caseLayout: "intro", layout, figures: [figure(visual)] };
+    const approach = { ...page, ...response, caseLayout: "approach", layout, figures: details.map(figure) };
+    const introOnRight = !["comparison", "split"].includes(layout) && Math.floor((index - 1) / 2) % 2 === 1;
+    return introOnRight && !narrow.matches ? [approach, intro] : [intro, approach];
+  });
+}
+
 function makeReaderSheets(project) {
+  if (project.guide) return project.guide.map((slide, index) => ({
+    ...(index === 0 ? {
+      ...project.overview,
+      visuals: [{ source: projectArtwork(project.folder, "cover"), alt: project.cover.alt, image: project.image }]
+    } : {}),
+    ...slide, kind: "guide", fullWidth: true, number: index + 1
+  }));
+  if (project.spreads) return makeStorySheets(project);
   const { folder } = project;
   const [x] = project.position.split(" ");
   const details = project.caseStudies?.flatMap((caseStudy, index) => {
@@ -168,7 +204,63 @@ function makePreviewMetadata(entries) {
   return list;
 }
 
+function makeGuidePage(slide) {
+  const page = document.createElement("article");
+  page.className = "project-page reader-editorial case-guide";
+  page.dataset.layout = slide.layout || "standard";
+  page.setAttribute("aria-label", slide.title);
+  const grid = document.createElement("div");
+  grid.className = "editorial-overview";
+  page.append(grid);
+
+  for (const block of slide.blocks || [slide]) {
+    const caption = document.createElement("section");
+    caption.className = "page-caption";
+    const heading = document.createElement("h2");
+    heading.textContent = block.title;
+    caption.append(heading);
+    for (const text of [block.copy ?? []].flat()) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "editorial-copy";
+      paragraph.textContent = text;
+      caption.append(paragraph);
+    }
+    if (block.items) {
+      const list = document.createElement("ul");
+      for (const item of block.items) {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.append(li);
+      }
+      caption.append(list);
+    }
+    grid.append(caption);
+  }
+
+  if (slide.visuals) {
+    const figures = makeCaseFigures(slide.visuals.map(visual =>
+      typeof visual === "string" ? { caption: visual, source: "assets/placeholders/story.svg", alt: "" } : visual
+    ));
+    if (slide.layout === "opening") {
+      figures.querySelector("figure").classList.add("reader-art");
+      figures.querySelector("img").classList.add("page-image");
+    }
+    grid.append(figures);
+  }
+  if (slide.credit) {
+    const credit = document.createElement("cite");
+    credit.textContent = slide.credit;
+    grid.append(credit);
+  }
+  const number = document.createElement("span");
+  number.className = "guide-number";
+  number.textContent = String(slide.number).padStart(2, "0");
+  grid.append(number);
+  return page;
+}
+
 function makePage(project) {
+  if (project.kind === "guide") return makeGuidePage(project);
   const page = pageTemplate.content.firstElementChild.cloneNode(true);
   const image = page.querySelector("img");
   const caption = page.querySelector(".page-caption");
@@ -208,6 +300,18 @@ function makePage(project) {
     if (project.experience || project.caseLayout) {
       surface = document.createElement("div");
       surface.className = "editorial-overview";
+      if (project.lead) {
+        page.classList.add("case-research");
+        const lead = document.createElement("div");
+        lead.className = "research-lead";
+        const title = document.createElement("h2");
+        title.textContent = project.lead.title;
+        const copy = document.createElement("p");
+        copy.className = "editorial-copy";
+        copy.textContent = project.lead.copy;
+        lead.append(title, copy);
+        surface.append(lead);
+      }
       surface.append(caption);
       if (project.experience) {
         surface.append(makeEditorialExperience(project.experienceTitle, project.experience));
@@ -220,13 +324,15 @@ function makePage(project) {
       }
       if (project.caseLayout) {
         page.classList.add(`case-${project.caseLayout}`);
+        if (project.story) page.classList.add("case-story");
         if (project.layout) page.classList.add(`case-${project.layout}`);
         const figures = project.figures && makeCaseFigures(project.figures);
-        if (project.caseLayout === "preview") {
+        if (project.caseLayout === "preview" && project.previewInset) {
           const detail = document.createElement("div");
           detail.className = "case-preview-detail";
           const inset = document.createElement("img");
-          inset.alt = `${project.title} email detail`;
+          inset.alt = project.insetLabel ?? `${project.title} email detail`;
+          if (project.insetLabel) detail.dataset.placeholder = project.insetLabel;
           inset.draggable = false;
           detail.append(inset);
           setArtwork(inset, project.previewInset, { fallback: "" });
@@ -267,6 +373,7 @@ function makePage(project) {
     }
   } else if (project.kind === "art") {
     page.classList.add("reader-art");
+    if (project.placeholder) page.dataset.placeholder = project.placeholder;
     if (project.previewId) page.classList.add("case-preview-art");
     caption.classList.add("visually-hidden");
     link.remove();

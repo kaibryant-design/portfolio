@@ -458,8 +458,9 @@ body :focus-visible { outline-color: currentColor; }
   overflow: clip;
   color: var(--ink);
 }
-.portfolio.is-reader.reader-resizing { position: fixed; inset: 0; z-index: 12; }
-.reader-resizing .reader-bar { visibility: hidden; }
+.portfolio.is-reader.reader-contracting { overflow: hidden; }
+.portfolio.is-reader:is(.reader-resizing, .reader-contracting) { position: fixed; inset: 0; z-index: 12; }
+:is(.reader-resizing, .reader-contracting) .reader-bar { visibility: hidden; }
 .is-reader .project-page { border-radius: 0; }
 .reader-art { background: var(--ink); color: var(--ivory); }
 .reader-cover-preview {

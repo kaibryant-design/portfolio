@@ -131,16 +131,84 @@ const projects = [
     source: "https://unsplash.com/photos/K_68nQgo3tk"
   },
   {
-    id: "colour", folder: "just", title: "Just - Branding", image: "assets/placeholders/botticelli.webp", position: "50% 34%",
+    id: "colour", folder: "just", title: "JUST - Branding", image: "assets/placeholders/story.svg", position: "50% 50%",
     cover: {
       position: "50% 50%", width: 2906, height: 2000,
       alt: "Just’s red and silver Ginger & Lime packaging against a warm off-white background"
     },
-    alt: "Botticelli painting of the Virgin and Child with an angel",
-    summary: "An exploration of warm colour, repetition and the way a small detail can hold an image together. Ochre appears first in the folds of the clothes and again in the architecture, quietly connecting the figures to their setting.",
-    note: "The ochre details recur across the figures and the architecture. Keeping those small accents in view makes the colour feel deliberate, even when the crop changes.",
-    credit: "Sandro Botticelli, Virgin and Child with an Angel · Art Institute of Chicago",
-    source: "https://unsplash.com/photos/cUPm85UlgtM"
+    overview: {
+      title: "JUST",
+      copy: "JUST is a non-alcoholic social drink for people who want to feel part of the night without feeling pressured to keep drinking."
+    },
+    guide: [
+      { layout: "opening" },
+      {
+        layout: "statistic", title: "47%",
+        copy: "of UK drinkers aged 18–34 surveyed said they had drunk more than they expected because they wanted to keep up with others.",
+        credit: "Drinkaware Monitor, 2019"
+      },
+      {
+        chapter: "Brand foundations", layout: "values", title: "Brand foundations",
+        blocks: [
+          { title: "Our mission", copy: "We make drinks that let people join in and still set their own pace." },
+          { title: "Our vision", copy: "With JUST, nobody has to justify what’s in their hand to get along." },
+          { title: "Our core values", items: ["Transparency", "Dignity", "Intent"] },
+          { title: "Brand proposition", copy: [
+            "JUST is a functional drink for people who want to join the toast and still feel like themselves.",
+            "Nothing hidden. Nothing more than they intend to feel."
+          ] }
+        ]
+      },
+      {
+        title: "Brand persona",
+        copy: "Someone aged 18 to 35 who’s comfortable in their own skin, quick with a joke and happy to laugh at their own imperfections.",
+        items: ["Self-aware", "Easy-going", "Considerate", "Grounded", "Quick-witted", "Comfortably imperfect"],
+        layout: "persona", visuals: ["Personal style", "A night out", "Everyday details", "Around the table"]
+      },
+      {
+        chapter: "Visual identity", title: "Visual concept",
+        copy: [
+          "In a wood joint, one piece leaves space for another to fit. The two pieces hold each other in place.",
+          "That idea shaped the JUST identity. You can join the toast and still drink at your own pace."
+        ],
+        visuals: ["Wood joints · Choose JUST Enough"]
+      },
+      {
+        title: "Logotype construction",
+        copy: "The JUST logotype sits on a square grid. The main stroke spans four squares and defines one unit, or 1×. Each letter is four units tall, with a quarter unit between letters.",
+        visuals: ["JUST · Logotype grid"]
+      },
+      {
+        title: "Logomark construction",
+        copy: "The J is nine grid squares wide and sixteen high. Its top bar and stem are each four squares thick. The rounded base and angled inner cut follow the same grid.",
+        visuals: ["J · Logomark grid"]
+      },
+      {
+        title: "Why the “J”?",
+        copy: "The J can stand alone or interlock. Turn one to face another and its hook fits into the other’s opening, just like a wood joint.",
+        visuals: ["Interlocking marks · Hook and opening"]
+      },
+      {
+        title: "Primary and secondary colours",
+        copy: "JUST Red is the signature colour. JUST Blush brings warmth to the background, while JUST Ink gives the type its contrast. Gold, white and black complete the palette.",
+        visuals: ["Primary and secondary colour palette"]
+      },
+      {
+        chapter: "Applications", title: "Visual design applications",
+        copy: "A 12 × 12 modular grid guides the placement of the logo, text and contact details. It keeps margins and alignment consistent from a business card to a letterhead.",
+        layout: "stationery", visuals: ["Business cards", "Letterhead"]
+      },
+      {
+        title: "Bottle design and application",
+        copy: "The bottle takes its silhouette from the J. A slot at the base holds the cap while you drink, so it stays with the bottle.",
+        layout: "bottle", visuals: ["Bottle · Front", "Label detail", "Cap placement", "Bottle profile"]
+      },
+      {
+        title: "Interlocking J pattern",
+        copy: "The hook of one J fits into the next. Repeated in JUST Red and JUST Gold, the marks form a continuous band around the four-pack.",
+        visuals: ["Four-pack · Interlocking J band"]
+      }
+    ]
   },
   {
     id: "interior", folder: "synergy-english", title: "SynergyEnglish - Branding", image: "assets/placeholders/barocci.webp", position: "48% 35%",
@@ -160,10 +228,141 @@ const projects = [
       position: "50% 50%", width: 1676, height: 1000,
       alt: "SplitNow’s bill-splitting dashboard shown on angled phone mockups"
     },
-    alt: "A windswept cliff overlooking the sea in a painting by Claude Monet",
-    summary: "An exploration of atmosphere and movement through broad shapes, texture and a softened horizon. The shape of the cliff holds the frame while loose brushwork carries the eye out across the water.",
-    note: "The cliff edge gives the composition a firm shape, while the brushwork makes the water feel mobile. An off-centre crop keeps both qualities in view.",
-    credit: "Claude Monet, Cliff Walk at Pourville · Art Institute of Chicago",
-    source: "https://unsplash.com/photos/fja2UYOT6jg"
+    overview: {
+      title: "SplitNow",
+      copy: "One friend covers dinner. Everyone else pays them back, sometimes days later. We designed SplitNow to help friends agree on each person’s share and keep track of what’s still owed.",
+      metadata: [
+        { label: "My role", value: "UX research, UI and interaction design" },
+        { label: "Team", value: "Alex and Kai" },
+        { label: "Duration", value: "6 months" },
+        { label: "Deliverables", value: "Information architecture, wireframes and a high-fidelity prototype" }
+      ],
+      visual: "SplitNow · Product overview"
+    },
+    spreads: [
+      {
+        layout: "dinner",
+        title: "Who’s paying for dinner?",
+        copy: "Imagine you’ve ordered a main and a drink. The friend beside you only had a starter. Someone suggests splitting the bill evenly. Do you speak up?",
+        response: {
+          title: "What feels fair?",
+          copy: "That small negotiation can feel especially awkward when you’ve just met some of the people at the table. We wanted to understand how friends decide what’s fair and what happens when someone pays for the group."
+        },
+        visual: "The group bill", details: ["Individual orders"]
+      },
+      {
+        chapter: "Research",
+        layout: "research",
+        title: "What happens after the bill arrives?",
+        copy: "We interviewed five people individually about how they split expenses with friends. We coded their accounts by theme, looking for moments when people needed to check something with one another.",
+        response: {
+          title: "Three questions kept coming up",
+          copy: "How much does each person owe? Who should send the reminder? And how do you know when everyone has paid?"
+        },
+        visual: "Interview notes", details: ["Splitting the bill", "Following up"]
+      },
+      {
+        chapter: "Research",
+        layout: "split",
+        title: "A flexible split",
+        copy: "We let the person paying adjust individual amounts and add or remove friends as they go. If the group decides to split evenly after all, one tap recalculates everyone’s share.",
+        response: {
+          title: "When an equal split feels unfair",
+          copy: "People liked the convenience of dividing a total evenly. They also wanted to account for the friend who ordered less or joined the group late."
+        },
+        visual: "Adjusting a split", details: ["Split evenly"]
+      },
+      {
+        chapter: "Research",
+        layout: "paired-images",
+        title: "The awkward follow-up",
+        copy: "Some people felt uneasy asking a friend to pay them back. Once dinner was over, bringing up the bill again meant starting a conversation about money.",
+        response: {
+          title: "A reminder from SplitNow",
+          copy: "We gave SplitNow the job of sending the reminder. A friend could see the request on their phone without the person who paid having to write that message."
+        },
+        visual: "Payment request", details: ["Reminder", "Notification detail"]
+      },
+      {
+        chapter: "Research",
+        layout: "image-led",
+        title: "One payment now, several later",
+        copy: "Friends often paid their share at different times. The person who covered the bill sometimes just needed to check who had paid. Sending another reminder could wait.",
+        response: {
+          title: "Keeping track",
+          copy: "We separated paying the bill from collecting each share. The person paying could settle the full amount first, then return to a record of the split to see which payments were still outstanding."
+        },
+        visual: "Split history", details: ["Payment status"]
+      },
+      {
+        chapter: "Design and testing",
+        layout: "paired-images",
+        title: "Sketching the split",
+        copy: "We used Crazy 8s to sketch different ways into the same task. Where would you start a split? How would you find a friend? Where would you look to divide the total evenly again?",
+        response: {
+          title: "From sketches to wireframes",
+          copy: "We took several versions of the home screen, search and equal split control into mid-fidelity wireframes. I reviewed the options with my mentor before we tested the prototype."
+        },
+        visual: "Crazy 8s sketches", details: ["Search", "Equal split"]
+      },
+      {
+        chapter: "Design and testing",
+        layout: "comparison",
+        title: "The first tap took nearly three minutes",
+        copy: "In our first round of usability testing, only two of four participants found where to start a split. One spent nearly three minutes looking for the button.",
+        response: {
+          title: "Making the first step clearer",
+          copy: "We simplified the home screen and increased the contrast between the main action and the secondary controls. Starting a split needed to be the easiest choice to spot."
+        },
+        visual: "Home · Before", details: ["Home · After"]
+      },
+      {
+        chapter: "Design and testing",
+        layout: "comparison",
+        title: "What does “edit” change?",
+        copy: "Participants expected the edit icon beside a friend’s name to change how much that person owed. We had put the option to remove someone behind the same icon.",
+        response: {
+          title: "Removing a friend",
+          copy: "We replaced the icon with a selection control beside each name. People could choose who to remove directly from the list, cutting a step from the process."
+        },
+        visual: "Edit · Before", details: ["Remove · After"]
+      },
+      {
+        chapter: "Final prototype",
+        layout: "preview",
+        title: "From the first tap to the last payment",
+        copy: [
+          "In the final prototype, you start a split from the home screen, find your friends and check the amounts beside their names. You can adjust a share before sliding to confirm.",
+          "The request then reaches each friend as a notification. On your side, the transaction details keep everyone’s payment status together.",
+          "We built a shared set of components for the high-fidelity screens, including the error messages and confirmation states along the way."
+        ],
+        visual: "Final prototype · Payment flow", details: ["Slide to confirm"]
+      },
+      {
+        chapter: "Final prototype",
+        layout: "paired-images",
+        title: "Could people find their way in?",
+        copy: [
+          "We returned to the task that had given people the most trouble. In the second round of testing, more participants found where to start a split on the redesigned home screen.",
+          "Everyone in the second round completed the remaining tasks. The prototype earned a Net Promoter Score of 40."
+        ],
+        response: {
+          title: "What I’d test next",
+          copy: "I’d still like to see how a group of friends responds to a reminder a few days after dinner. That part of the experience is harder to judge in a test session."
+        },
+        visual: "Usability testing · Round two", details: ["Request", "Reminder"]
+      },
+      {
+        chapter: "Reflection",
+        layout: "image-led",
+        title: "What I’d take into the next project",
+        copy: "The edit icon stayed with me. We knew what it did because we’d designed the flow. The people using it saw a price beside a name and drew a different, perfectly reasonable conclusion.",
+        response: {
+          title: "Sketching before Figma",
+          copy: "I learned to put the question on paper before opening Figma. A few sketches gave Alex and me something concrete to compare. Watching someone try the task showed us which assumptions we’d carried into the design."
+        },
+        visual: "Early explorations", details: ["Design notes"]
+      }
+    ]
   }
 ];

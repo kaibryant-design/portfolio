@@ -550,6 +550,10 @@ async function animateReaderCover(image, thumb, { returning = false } = {}) {
   coverArt.draggable = false;
 
   const animations = [];
+  // A text-first mobile project may place its artwork on the second sheet.
+  const artworkSpread = returning && stackReader.querySelector(".reader-art .page-image")?.closest(".stack-reader-spread");
+  const fromDetails = returning && (window.scrollY > 2 || !!stackPlayback ||
+    artworkSpread !== stackReader.querySelector(".stack-reader-spread"));
   let cover;
   const reveal = {
     cancel() {
@@ -559,7 +563,7 @@ async function animateReaderCover(image, thumb, { returning = false } = {}) {
       cover?.classList.remove("reader-cover-moving");
       image.classList.remove("is-lifted");
       header.inert = indexView.inert = work.inert = false;
-      work.classList.remove("reader-resizing");
+      work.classList.remove("reader-resizing", "reader-contracting");
     }
   };
   readerReveal = reveal;
@@ -574,40 +578,46 @@ async function animateReaderCover(image, thumb, { returning = false } = {}) {
   try {
     if (returning) {
       work.inert = true;
-      // Bring the opening back into view before contracting from deep in the reader.
-      const fade = window.scrollY > 2 && !stackPlayback
-        ? animate(work, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "ease-in-out" })
-        : null;
-      if (fade) await fade.finished;
-      if (readerReveal !== reveal) return;
-
-      work.classList.add("reader-resizing");
+      // Keep the visible sheets (including sticky layers) in place while
+      // document scrolling transfers back to the index behind the reader.
+      const offset = window.scrollY;
+      work.classList.add(fromDetails ? "reader-contracting" : "reader-resizing");
+      if (fromDetails) {
+        stackPlayback?.animation.pause();
+        stackPlayback?.shade.pause();
+        work.scrollTop = offset;
+      }
       indexView.hidden = header.hidden = false;
       setView("index");
-      renderStackReader(currentProject, 0, { focus: false, entering: true });
+      if (!fromDetails) renderStackReader(currentProject, 0, { focus: false, entering: true });
       window.scrollTo({ top: history.state?.indexScroll ?? 0, behavior: "instant" });
       thumb = image.getBoundingClientRect();
       if (thumb.bottom <= 0 || thumb.top >= innerHeight) {
         image.scrollIntoView({ block: "center", behavior: "instant" });
         thumb = image.getBoundingClientRect();
       }
-      fade?.cancel();
     } else {
       work.classList.add("reader-resizing");
       renderRoute({ focus: false, keepIndexVisible: true });
     }
 
     header.inert = indexView.inert = work.inert = true;
-    const spread = stackReader.querySelector(".stack-reader-spread");
-    cover = spread?.querySelector(".reader-art .page-image");
+    // Measure the cover in its own spread, even when it is offscreen.
+    // Only the artwork moves over the live page, never the opening copy.
+    const spread = fromDetails ? work : stackReader.querySelector(".stack-reader-spread");
+    const source = fromDetails ? artworkSpread : spread;
+    cover = source?.querySelector(".reader-art .page-image");
     const coverBox = cover?.getBoundingClientRect();
+    if (fromDetails && coverBox) {
+      coverBox.y -= source.getBoundingClientRect().top;
+    }
     if (!coverBox?.height || !thumb.width || !image.naturalWidth) {
       renderRoute();
       return;
     }
 
     document.body.append(curtain);
-    cover.classList.add("reader-cover-moving");
+    if (!fromDetails) cover.classList.add("reader-cover-moving");
     image.classList.add("is-lifted");
     work.append(coverArt);
 
@@ -655,6 +665,13 @@ async function animateReaderCover(image, thumb, { returning = false } = {}) {
         duration: 350, delay: returning ? duration - 350 : 0, easing: "ease-out", direction
       })
     ];
+    if (fromDetails) {
+      tracks.push(animate(stackReader, sequence({ opacity: 0 }, { opacity: 0 }, { opacity: 1 }),
+        { duration, direction }));
+      tracks.push(animate(coverArt, [{ opacity: 0 }, { opacity: 1 }], {
+        duration: 150, easing: "ease-in-out"
+      }));
+    }
     await Promise.race([
       Promise.all(tracks.map(track => track.finished)),
       new Promise(resolve => { deadline = setTimeout(resolve, duration + 180); })

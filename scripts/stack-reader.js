@@ -13,7 +13,9 @@ let stackViewportChangedAt = -Infinity;
 let stackViewportTimer = 0;
 let stackGestureStart = 0;
 let stackTouchGesture = false;
+let stackTouchActive = false;
 let stackScrollStop = null;
+let stackWheel = null;
 
 const stackSpreadSize = new ResizeObserver(entries => {
   for (const { target, borderBoxSize } of entries) {
@@ -77,6 +79,7 @@ function clearStackReader() {
   readerLens.style.removeProperty("--reader-art-mask");
   stackFrame = 0;
   stackViewportWidth = 0;
+  stackWheel = null;
   stackSpreadSize.disconnect();
   stackPlayback?.shade.cancel();
   stackPlayback?.animation.cancel();
@@ -236,18 +239,56 @@ async function playStackBoundary(entry, direction) {
 
 function beginStackGesture(touch = false) {
   if (stackPlayback) return;
+  stackWheel = null;
   stackGestureStart = stackScrollPosition;
   stackTouchGesture = touch;
   setStackStop(null);
 }
 
 window.addEventListener("touchstart", event => {
-  if (event.touches.length === 1) beginStackGesture(true);
+  stackTouchActive = event.touches.length === 1;
+  if (stackTouchActive) beginStackGesture(true);
 }, { passive: true });
+function endStackTouch() {
+  stackTouchActive = false;
+}
+window.addEventListener("touchend", endStackTouch, { passive: true });
+window.addEventListener("touchcancel", endStackTouch, { passive: true });
 work.addEventListener("wheel", event => {
   if (event.ctrlKey || event.metaKey || !event.deltaY) return;
-  if (stackPlayback) event.preventDefault();
-  else if (stackTouchGesture || stackScrollStop) beginStackGesture();
+  if (readerReveal || !stackEntries.length) return;
+  if (stackPlayback) {
+    stackWheel = null;
+    event.preventDefault();
+    return;
+  }
+
+  const now = performance.now();
+  const direction = Math.sign(event.deltaY);
+  if (!stackWheel || direction !== stackWheel.direction || now - stackWheel.last > 150) {
+    beginStackGesture();
+    stackWheel = { direction, last: now };
+  }
+  stackWheel.last = now;
+  const hold = stackScrollStop?.wheel;
+  if (!hold) return;
+
+  // A trackpad keeps emitting smaller deltas after release. Only count
+  // sustained pressure or a renewed push while the last spread is held.
+  event.preventDefault();
+  const delta = Math.abs(event.deltaY);
+  if (delta < hold.peak * .75) {
+    hold.peak = delta;
+    hold.since = now;
+    hold.distance = 0;
+  }
+  hold.peak = Math.max(hold.peak, delta);
+  hold.distance += delta;
+  // Release steady input sooner, keeping the longer check for fading swipes.
+  const steady = delta >= hold.peak * .9;
+  if (now - hold.since >= (steady ? 90 : 120) && hold.distance >= (steady ? 50 : 60)) {
+    playStackBoundary(stackScrollStop.entry, direction);
+  }
 }, { passive: false });
 work.addEventListener("touchmove", event => {
   if (event.cancelable && event.touches.length === 1 && (stackPlayback || stackScrollStop)) {
@@ -276,19 +317,30 @@ function handleStackScroll() {
   for (const entry of entries) {
     const { start, end } = stackBoundary(entry);
     const edge = forward ? start : end;
-    const approaching = stackTouchGesture && (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2);
+    // Weight the chapter being left. Its first or last spread stays sticky
+    // through this travel, so a sustained scroll can cross without a pause.
+    const chapter = forward ? entry.outgoing.parentElement : entry.stage.parentElement;
+    const short = chapter.childElementCount === 2;
+    const approaching = stackTouchGesture && !(short && stackTouchActive) &&
+      (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2);
     if (approaching && (forward ? previous < edge && top >= edge - .5 : previous > edge && top <= edge + .5)) {
       setStackStop({ entry, atEnd: !forward });
       scrollToStackPin(stackScrollStop);
       return;
     }
 
-    // A gesture that starts at the edge still needs a short push to commit.
-    const resistance = stackTouchGesture ? Math.min(110, (end - start) * .3) : 8;
+    // Stay below the midpoint used by updateStackReader to restore a sheet.
+    const travel = end - start;
+    const resistance = short ? Math.min(350, travel * .48)
+      : stackTouchGesture ? Math.min(110, travel * .3) : 8;
     const threshold = forward ? start + resistance : end - resistance;
     if (forward ? previous < threshold && top >= threshold : previous > threshold && top <= threshold) {
-      if (approaching) {
-        setStackStop({ entry, atEnd: !forward });
+      const wheelCrossing = short && stackWheel?.direction === (forward ? 1 : -1) &&
+        performance.now() - stackWheel.last < 150 &&
+        (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2);
+      if (approaching || wheelCrossing) {
+        const wheel = wheelCrossing ? { peak: 0, since: performance.now(), distance: 0 } : null;
+        setStackStop({ entry, atEnd: !forward, wheel });
         scrollToStackPin(stackScrollStop);
       } else {
         playStackBoundary(entry, forward ? 1 : -1);
