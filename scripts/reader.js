@@ -18,6 +18,14 @@ let readerSheets = [];
 let readerReveal = null;
 let indexEntry = null;
 
+let routeFocusFromKeyboard = false;
+document.addEventListener("keydown", event => {
+  if (["Tab", "Enter", " "].includes(event.key)) routeFocusFromKeyboard = true;
+}, true);
+document.addEventListener("pointerdown", () => {
+  routeFocusFromKeyboard = false;
+}, { capture: true, passive: true });
+
 function pageCount() { return narrow.matches ? 1 : 2; }
 function caseHash(project) { return `#project/${project.id}`; }
 
@@ -279,7 +287,7 @@ function setView(view) {
 }
 
 function renderRoute({
-  focus = true, keepIndexVisible = false, keepIndexEntry = false,
+  focus = routeFocusFromKeyboard, keepIndexVisible = false, keepIndexEntry = false,
   keepStudioWallVisible = false, restoreStudioOrigin = false
 } = {}) {
   cancelStudioWallTransition();

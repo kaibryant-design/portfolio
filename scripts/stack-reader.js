@@ -396,7 +396,7 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
   if (focus) {
     const originLink = origin && [...stackReader.querySelectorAll("[data-studio-wall]")]
       .find(link => link.hash === origin.anchor);
-    (originLink || returnLink).focus({ preventScroll: true });
+    (originLink || readerTitle).focus({ preventScroll: true });
   }
 }
 

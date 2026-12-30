@@ -678,10 +678,10 @@ async function animateReaderCover(image, thumb, { returning = false } = {}) {
   updateStackReader();
   scheduleReaderLens();
   syncReaderPreviews();
-  returnLink.focus({ preventScroll: true });
+  if (routeFocusFromKeyboard) readerTitle.focus({ preventScroll: true });
 }
 
-renderRoute({ focus: Boolean(location.hash) });
+renderRoute();
 if (!home.hidden) {
   playHomeArrival();
 } else {
