@@ -1,13 +1,23 @@
-html:has(body[data-view="reader-stack"]) { scrollbar-gutter: stable; }
+html:has(body[data-view="reader-stack"]) {
+  scrollbar-gutter: stable;
+  background: var(--ivory);
+}
 html:has(.stack-reader-locked) {
   overflow-y: hidden;
   overscroll-behavior-y: none;
 }
-body[data-view="reader-stack"] { overflow-x: clip; }
+body[data-view="reader-stack"] {
+  overflow-x: clip;
+  background: var(--ivory);
+}
 
 .portfolio.is-reader {
-  --stack-viewport: 100svh;
-  --stack-runway: 68svh;
+  --stack-viewport: var(--stack-visible-height, 100vh);
+  --stack-runway: calc(.68 * var(--stack-viewport));
+}
+
+@supports (height: 100dvh) {
+  .portfolio.is-reader { --stack-viewport: var(--stack-visible-height, 100dvh); }
 }
 
 .is-reader .reader-bar { position: fixed; }
