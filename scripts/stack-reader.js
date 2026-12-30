@@ -13,7 +13,6 @@ let stackViewportChangedAt = -Infinity;
 let stackViewportTimer = 0;
 let stackGestureStart = 0;
 let stackTouchGesture = false;
-let lastStackWheel = -Infinity;
 let stackScrollStop = null;
 
 const stackSpreadSize = new ResizeObserver(entries => {
@@ -225,7 +224,8 @@ async function playStackBoundary(entry, direction) {
       await settleStackViewport(playback);
       if (stackPlayback === playback) {
         scrollToStackPin(playback.pin);
-        setStackStop(playback.pin);
+        // Stop touch momentum, but let a continuous wheel stream resume on landing.
+        if (stackTouchGesture) setStackStop(playback.pin);
         stackPlayback = null;
         work.classList.remove("stack-reader-locked");
         scheduleReaderLens();
@@ -246,9 +246,8 @@ window.addEventListener("touchstart", event => {
 }, { passive: true });
 work.addEventListener("wheel", event => {
   if (event.ctrlKey || event.metaKey || !event.deltaY) return;
-  if (event.timeStamp - lastStackWheel > 120) beginStackGesture();
-  lastStackWheel = event.timeStamp;
-  if (stackPlayback || stackScrollStop) event.preventDefault();
+  if (stackPlayback) event.preventDefault();
+  else if (stackTouchGesture || stackScrollStop) beginStackGesture();
 }, { passive: false });
 work.addEventListener("touchmove", event => {
   if (event.cancelable && event.touches.length === 1 && (stackPlayback || stackScrollStop)) {
@@ -277,7 +276,7 @@ function handleStackScroll() {
   for (const entry of entries) {
     const { start, end } = stackBoundary(entry);
     const edge = forward ? start : end;
-    const approaching = forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2;
+    const approaching = stackTouchGesture && (forward ? stackGestureStart < edge - 2 : stackGestureStart > edge + 2);
     if (approaching && (forward ? previous < edge && top >= edge - .5 : previous > edge && top <= edge + .5)) {
       setStackStop({ entry, atEnd: !forward });
       scrollToStackPin(stackScrollStop);
@@ -285,7 +284,7 @@ function handleStackScroll() {
     }
 
     // A gesture that starts at the edge still needs a short push to commit.
-    const resistance = stackTouchGesture ? Math.min(110, (end - start) * .3) : Math.min(60, (end - start) * .2);
+    const resistance = stackTouchGesture ? Math.min(110, (end - start) * .3) : 8;
     const threshold = forward ? start + resistance : end - resistance;
     if (forward ? previous < threshold && top >= threshold : previous > threshold && top <= threshold) {
       if (approaching) {
@@ -387,7 +386,9 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
   const origin = restoreStudioOrigin ? history.state?.studioReturn : null;
   if (!entering) {
     window.scrollTo({ top: 0, behavior: "instant" });
-    window.scrollTo({ top: origin?.stackScroll ?? stackReaderTop(destination), behavior: "instant" });
+    // WebKit can report a temporary sticky offset while the cover is loading.
+    const top = origin?.stackScroll ?? (sheetIndex === 0 ? 0 : stackReaderTop(destination));
+    if (top) window.scrollTo({ top, behavior: "instant" });
   }
   updateStackReader();
   beginStackGesture();
