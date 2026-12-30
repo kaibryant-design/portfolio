@@ -1,10 +1,7 @@
 html:has(body[data-view="reader-stack"]) {
   scrollbar-gutter: stable;
-  background: var(--ivory);
-}
-html:has(.stack-reader-locked) {
-  overflow-y: hidden;
   overscroll-behavior-y: none;
+  background: var(--ivory);
 }
 body[data-view="reader-stack"] {
   overflow-x: clip;

@@ -5,6 +5,7 @@ let stackEntries = [];
 let stackFrame = 0;
 let stackScrollPosition = 0;
 let stackPlayback = null;
+let stackViewportHeight = 0;
 let stackGestureStart = 0;
 let stackTouchGesture = false;
 let lastStackWheel = -Infinity;
@@ -75,21 +76,26 @@ function clearStackReader() {
   stackPlayback?.animation.cancel();
   stackScrollStop = null;
   stackPlayback = null;
-  setStackScrollLocked(false);
+  work.classList.remove("stack-reader-locked");
   clearReaderPreviews();
   stackEntries = [];
   stackReader.replaceChildren();
 }
 
-function syncStackViewport() {
-  if (work.hidden) return;
+function readStackViewport() {
   const viewport = window.visualViewport;
-  if (viewport && Math.abs(viewport.scale - 1) > .01) return;
-  const height = Math.ceil(viewport?.height || window.innerHeight);
-  if (height) {
-    // WebKit can report the new visible height before it updates viewport units.
-    work.style.setProperty("--stack-visible-height", `${height}px`);
-  }
+  if (viewport && Math.abs(viewport.scale - 1) > .01) return stackViewportHeight;
+  return Math.ceil(viewport?.height || window.innerHeight);
+}
+
+function setStackViewport(height) {
+  if (!height || stackViewportHeight === height) return;
+  stackViewportHeight = height;
+  work.style.setProperty("--stack-visible-height", `${height}px`);
+}
+
+function syncStackViewport() {
+  if (!work.hidden && !stackPlayback) setStackViewport(readStackViewport());
 }
 
 function handleStackViewportResize() {
@@ -133,14 +139,22 @@ function scrollToStackPin({ entry, atEnd }) {
   if (Math.abs(window.scrollY - top) > .5) seekStackReader(top);
 }
 
-function blockStackWheel(event) {
-  if (!event.ctrlKey && !event.metaKey) event.preventDefault();
-}
-
-function setStackScrollLocked(locked) {
-  work.classList.toggle("stack-reader-locked", locked);
-  if (locked) window.addEventListener("wheel", blockStackWheel, { passive: false });
-  else window.removeEventListener("wheel", blockStackWheel);
+async function settleStackViewport(playback, pin) {
+  const from = stackViewportHeight;
+  if (Math.abs(readStackViewport() - from) < 2) return;
+  const duration = 160;
+  const start = performance.now();
+  // Reframe the landed sheet after the paper motion. Changing its dimensions
+  // during the transform would also change the position of the moving edge.
+  while (stackPlayback === playback) {
+    const now = await new Promise(resolve => requestAnimationFrame(resolve));
+    if (stackPlayback !== playback) return;
+    const progress = Math.min(1, (now - start) / duration);
+    const ease = 1 - (1 - progress) ** 3;
+    setStackViewport(Math.round(from + (readStackViewport() - from) * ease));
+    scrollToStackPin(pin);
+    if (progress === 1) return;
+  }
 }
 
 async function playStackBoundary(entry, direction) {
@@ -149,7 +163,8 @@ async function playStackBoundary(entry, direction) {
   const forward = direction > 0;
   const pin = { entry, atEnd: !forward };
 
-  setStackScrollLocked(true);
+  syncStackViewport();
+  work.classList.add("stack-reader-locked");
   stackScrollStop = null;
   scrollToStackPin(pin);
   updateStackReader();
@@ -173,19 +188,24 @@ async function playStackBoundary(entry, direction) {
     if (error.name !== "AbortError") console.warn("Could not land the project sheet.", error);
   } finally {
     if (stackPlayback === playback) {
-      stackPlayback = null;
       shade.cancel();
       spread.toggleAttribute("data-stack-waiting", !forward);
       animation.cancel();
-      stackScrollStop = { entry, atEnd: forward };
-      scrollToStackPin(stackScrollStop);
-      setStackScrollLocked(false);
-      scheduleReaderLens();
+      playback.pin = { entry, atEnd: forward };
+      scrollToStackPin(playback.pin);
+      await settleStackViewport(playback, playback.pin);
+      if (stackPlayback === playback) {
+        stackScrollStop = playback.pin;
+        stackPlayback = null;
+        work.classList.remove("stack-reader-locked");
+        scheduleReaderLens();
+      }
     }
   }
 }
 
 function beginStackGesture(touch = false) {
+  if (stackPlayback) return;
   stackGestureStart = stackScrollPosition;
   stackTouchGesture = touch;
   stackScrollStop = null;
@@ -194,11 +214,17 @@ function beginStackGesture(touch = false) {
 window.addEventListener("touchstart", event => {
   if (event.touches.length === 1) beginStackGesture(true);
 }, { passive: true });
-window.addEventListener("wheel", event => {
+work.addEventListener("wheel", event => {
   if (event.ctrlKey || event.metaKey || !event.deltaY) return;
   if (event.timeStamp - lastStackWheel > 120) beginStackGesture();
   lastStackWheel = event.timeStamp;
-}, { passive: true });
+  if (stackPlayback || stackScrollStop) event.preventDefault();
+}, { passive: false });
+work.addEventListener("touchmove", event => {
+  if (event.cancelable && event.touches.length === 1 && (stackPlayback || stackScrollStop)) {
+    event.preventDefault();
+  }
+}, { passive: false });
 window.addEventListener("keydown", () => {
   if (!stackPlayback) beginStackGesture();
 });
