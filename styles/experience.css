@@ -806,15 +806,24 @@ img[data-artwork-pending] { visibility: hidden; }
 }
 #reader-back {
   position: absolute;
+  isolation: isolate;
   display: grid;
   align-items: center;
   min-height: 44px;
   padding-inline: 12px;
   color: var(--ink);
-  background: var(--ivory);
   top: var(--reader-nav-top);
   left: var(--reader-left);
   pointer-events: auto;
+}
+#reader-back::before {
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto;
+  height: calc(1em + 10px);
+  transform: translateY(-50%);
+  background: var(--ivory);
+  content: "";
 }
 #reader-back:hover { text-decoration: underline; text-underline-offset: .22em; }
 #reader-back:focus-visible { outline-offset: 3px; }

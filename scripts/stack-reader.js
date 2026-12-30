@@ -1,11 +1,13 @@
 const stackReader = document.querySelector("#stack-reader");
 const readerLens = document.querySelector("body > .viewport-lens");
+const touchStackViewport = matchMedia("(hover: none) and (pointer: coarse)");
 let readerLensFrame = 0;
 let stackEntries = [];
 let stackFrame = 0;
 let stackScrollPosition = 0;
 let stackPlayback = null;
 let stackViewportHeight = 0;
+let stackViewportWidth = 0;
 let stackViewportSample = 0;
 let stackViewportChangedAt = -Infinity;
 let stackViewportTimer = 0;
@@ -75,6 +77,7 @@ function clearStackReader() {
   readerLensFrame = 0;
   readerLens.style.removeProperty("--reader-art-mask");
   stackFrame = 0;
+  stackViewportWidth = 0;
   stackSpreadSize.disconnect();
   stackPlayback?.shade.cancel();
   stackPlayback?.animation.cancel();
@@ -89,7 +92,16 @@ function clearStackReader() {
 function sampleStackViewport() {
   const viewport = window.visualViewport;
   if (viewport && Math.abs(viewport.scale - 1) > .01) return;
-  const height = Math.round(viewport?.height || window.innerHeight);
+  let height = Math.round(viewport?.height || window.innerHeight);
+  if (touchStackViewport.matches) {
+    const width = window.innerWidth;
+    if (stackViewportWidth === width && stackViewportSample) return;
+    stackViewportWidth = width;
+    // Measure the large viewport once at this width. Browser bars may
+    // crop the sheet later without changing its layout or stack boundary.
+    const fullHeight = parseFloat(getComputedStyle(stackReader, "::before").height);
+    if (Number.isFinite(fullHeight)) height = Math.max(height, Math.round(fullHeight));
+  }
   // Ignore one-pixel changes from the browser chrome's fractional resize.
   if (height && Math.abs(stackViewportSample - height) >= 2) {
     stackViewportSample = height;
@@ -104,9 +116,11 @@ function syncStackViewport() {
 }
 
 function handleStackViewportResize() {
+  if (work.hidden) return;
+  if (touchStackViewport.matches && stackViewportWidth === window.innerWidth) return;
   sampleStackViewport();
   scheduleReaderLens();
-  if (work.hidden || stackPlayback || stackViewportHeight === stackViewportSample) return;
+  if (stackPlayback || stackViewportHeight === stackViewportSample) return;
   clearTimeout(stackViewportTimer);
   if (stackScrollStop) {
     // Apply the final height once the browser bar stops moving.

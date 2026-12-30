@@ -19,6 +19,19 @@ body[data-view="reader-stack"] {
 }
 
 .stack-reader { position: relative; }
+@media (hover: none) and (pointer: coarse) {
+  .stack-reader::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 100vh;
+    height: 100lvh;
+    visibility: hidden;
+    pointer-events: none;
+    content: "";
+  }
+}
 .stack-reader-locked, .stack-reader-parked { overflow-anchor: none; }
 
 .is-reader .reader-bar { position: fixed; }
@@ -112,7 +125,10 @@ body[data-view="reader-stack"] {
 
 @media (max-width: 660px) {
   .stack-reader-spread { grid-template-columns: minmax(0, 1fr); }
-  .stack-reader .editorial-overview:has(> .editorial-experience) { justify-content: flex-start; }
+  .stack-reader .editorial-overview:has(> .editorial-experience) {
+    justify-content: flex-start;
+    row-gap: 72px;
+  }
   .stack-reader-single .case-collection .editorial-overview {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
