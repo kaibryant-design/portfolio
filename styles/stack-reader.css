@@ -161,6 +161,19 @@ body[data-view="reader-stack"] {
   .case-intro:not(.case-collection, .case-story) .case-footer .case-figures {
     grid-column: 1 / span 8;
   }
+  .case-intro.case-offset-images .case-footer img {
+    aspect-ratio: auto 2 / 3;
+  }
+  .case-intro.case-caption-above-image > .editorial-overview {
+    row-gap: 28px;
+  }
+  .case-intro.case-caption-above-image .case-footer .case-figures {
+    grid-column: 1 / -1;
+    width: min(100%, calc(40 * var(--reader-vh)));
+  }
+  .case-intro.case-caption-above-image .case-footer img {
+    aspect-ratio: auto 4 / 5;
+  }
   :is(.case-intro, .case-approach):not(.case-collection, .case-story) .editorial-overview > .case-figures {
     container-type: normal;
   }
