@@ -138,21 +138,31 @@ const projects = [
     },
     overview: {
       title: "JUST",
-      copy: "JUST is a non-alcoholic social drink for people who want to feel part of the night without feeling pressured to keep drinking."
+      copy: "JUST is a non-alcoholic social drink for people who want to feel part of the night without feeling pressured to keep drinking.",
+      metadata: [
+        { label: "Brand", value: "Non-alcoholic social drink" },
+        { label: "My role", value: "Brand identity & packaging design" },
+        { label: "Work featured", value: "Visual identity · Stationery · Packaging" }
+      ]
     },
     guide: [
-      { layout: "opening" },
+      {
+        layout: "opening",
+        inset: { source: projectArtwork("just", "bottle-03"), alt: "Angled view of the JUST bottle showing how the cap fits into its base" }
+      },
+      { layout: "statement", title: "Brand positioning" },
       {
         layout: "statistic", title: "47%",
         copy: "of UK drinkers aged 18–34 surveyed said they had drunk more than they expected because they wanted to keep up with others.",
-        credit: "Drinkaware Monitor, 2019"
+        credit: "Drinkaware Monitor, 2019",
+        creditUrl: "https://www.drinkaware.co.uk/news/peer-pressure-to-drink-is-experienced-among-adults-of-all-ages"
       },
       {
         chapter: "Brand foundations", layout: "values", title: "Brand foundations",
         blocks: [
-          { title: "Our mission", copy: "We make drinks that let people join in and still set their own pace." },
-          { title: "Our vision", copy: "With JUST, nobody has to justify what’s in their hand to get along." },
-          { title: "Our core values", items: ["Transparency", "Dignity", "Intent"] },
+          { title: "Brand mission", copy: "We make drinks that let people join in and still set their own pace." },
+          { title: "Brand vision", copy: "With JUST, nobody has to justify what’s in their hand to get along." },
+          { title: "Brand values", items: ["Transparency", "Dignity", "Intent"] },
           { title: "Brand proposition", copy: [
             "JUST is a functional drink for people who want to join the toast and still feel like themselves.",
             "Nothing hidden. Nothing more than they intend to feel."
@@ -163,50 +173,86 @@ const projects = [
         title: "Brand persona",
         copy: "Someone aged 18 to 35 who’s comfortable in their own skin, quick with a joke and happy to laugh at their own imperfections.",
         items: ["Self-aware", "Easy-going", "Considerate", "Grounded", "Quick-witted", "Comfortably imperfect"],
-        layout: "persona", visuals: ["Personal style", "A night out", "Everyday details", "Around the table"]
+        layout: "persona", visuals: [
+          { source: projectArtwork("just", "persona-03"), alt: "Accessories, gallery visit and French bulldog" },
+          { source: projectArtwork("just", "persona-style"), alt: "Blue shirt, scarf, jeans and loafers" },
+          { source: projectArtwork("just", "persona-04"), alt: "Friends gathered at a warmly lit venue" },
+          { source: projectArtwork("just", "persona-02"), alt: "People sharing drinks at outdoor tables at night" }
+        ]
       },
       {
-        chapter: "Visual identity", title: "Visual concept",
+        chapter: "Visual identity", layout: "visual-concept", title: "Brand Visual Concept",
         copy: [
-          "In a wood joint, one piece leaves space for another to fit. The two pieces hold each other in place.",
-          "That idea shaped the JUST identity. You can join the toast and still drink at your own pace."
+          "JUST gives people room to join the toast and drink at their own pace.",
+          "Wood joinery gives that idea a visual form. Each piece keeps its shape while making room for another to fit. The JUST identity carries this through in the J mark, which can stand on its own or interlock with another."
         ],
-        visuals: ["Wood joints · Choose JUST Enough"]
+        visuals: [
+          { source: projectArtwork("just", "logo-visual-concept"), alt: "JUST visual concept inspired by wood joinery" }
+        ]
       },
       {
         title: "Logotype construction",
         copy: "The JUST logotype sits on a square grid. The main stroke spans four squares and defines one unit, or 1×. Each letter is four units tall, with a quarter unit between letters.",
-        visuals: ["JUST · Logotype grid"]
+        visuals: [
+          { source: projectArtwork("just", "logotype-construction"), alt: "JUST logotype construction grid" }
+        ]
       },
       {
         title: "Logomark construction",
         copy: "The J is nine grid squares wide and sixteen high. Its top bar and stem are each four squares thick. The rounded base and angled inner cut follow the same grid.",
-        visuals: ["J · Logomark grid"]
+        visuals: [
+          { source: projectArtwork("just", "logomark-construction"), alt: "J logomark construction grid" }
+        ]
       },
       {
         title: "Why the “J”?",
         copy: "The J can stand alone or interlock. Turn one to face another and its hook fits into the other’s opening, just like a wood joint.",
-        visuals: ["Interlocking marks · Hook and opening"]
+        visuals: [
+          { source: projectArtwork("just", "why-the-j"), alt: "How two J marks interlock" }
+        ]
       },
       {
-        title: "Primary and secondary colours",
+        chapter: "Applications", title: "Primary and secondary colours",
         copy: "JUST Red is the signature colour. JUST Blush brings warmth to the background, while JUST Ink gives the type its contrast. Gold, white and black complete the palette.",
-        visuals: ["Primary and secondary colour palette"]
+        layout: "palette",
+        palette: [
+          { label: "Primary", swatches: [
+            { name: "JUST Red", hex: "#961111", cmyk: "0, 89, 89, 41", lightText: true },
+            { name: "JUST Blush", hex: "#F9F3F2", cmyk: "0, 2, 3, 2" },
+            { name: "JUST Ink", hex: "#160B0B", cmyk: "0, 50, 50, 91", lightText: true }
+          ] },
+          { label: "Secondary", swatches: [
+            { name: "JUST Gold", hex: "#E1B571", cmyk: "0, 20, 50, 12" },
+            { name: "JUST White", hex: "#FFFFFF", cmyk: "0, 0, 0, 0" },
+            { name: "JUST Black", hex: "#000000", cmyk: "0, 0, 0, 100", lightText: true }
+          ] }
+        ]
       },
       {
-        chapter: "Applications", title: "Visual design applications",
+        title: "Visual design applications",
         copy: "A 12 × 12 modular grid guides the placement of the logo, text and contact details. It keeps margins and alignment consistent from a business card to a letterhead.",
-        layout: "stationery", visuals: ["Business cards", "Letterhead"]
+        layout: "stationery", visuals: [
+          { source: projectArtwork("just", "business-card-front"), alt: "Red business card front with the JUST wordmark" },
+          { source: projectArtwork("just", "business-card-back"), alt: "Light business card back with contact details" },
+          { source: projectArtwork("just", "letterhead-sheet"), alt: "JUST letterhead with a red wordmark and dark type" }
+        ]
       },
       {
         title: "Bottle design and application",
         copy: "The bottle takes its silhouette from the J. A slot at the base holds the cap while you drink, so it stays with the bottle.",
-        layout: "bottle", visuals: ["Bottle · Front", "Label detail", "Cap placement", "Bottle profile"]
+        layout: "bottle", visuals: [
+          { source: projectArtwork("just", "bottle-02"), alt: "JUST bottle design view 2" },
+          { source: projectArtwork("just", "bottle-01"), alt: "JUST bottle design view 1" },
+          { source: projectArtwork("just", "bottle-04"), alt: "JUST bottle design view 4" },
+          { source: projectArtwork("just", "bottle-03"), alt: "JUST bottle design view 3" }
+        ]
       },
       {
         title: "Interlocking J pattern",
         copy: "The hook of one J fits into the next. Repeated in JUST Red and JUST Gold, the marks form a continuous band around the four-pack.",
-        visuals: ["Four-pack · Interlocking J band"]
+        visuals: [
+          { source: projectArtwork("just", "bottle-package"), alt: "JUST four-pack with the interlocking J pattern" }
+        ]
       }
     ]
   },

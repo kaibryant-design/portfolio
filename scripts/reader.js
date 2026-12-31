@@ -76,10 +76,12 @@ function makeStorySheets(project) {
 
 function makeReaderSheets(project) {
   if (project.guide) return project.guide.map((slide, index) => ({
-    ...(index === 0 ? {
-      ...project.overview,
+    ...(slide.layout === "opening" ? {
+      title: project.overview.title,
+      metadata: project.overview.metadata,
       visuals: [{ source: projectArtwork(project.folder, "cover"), alt: project.cover.alt, image: project.image }]
     } : {}),
+    ...(slide.layout === "statement" ? { statement: project.overview.copy } : {}),
     ...slide, kind: "guide", fullWidth: true, number: index + 1
   }));
   if (project.spreads) return makeStorySheets(project);
@@ -204,6 +206,37 @@ function makePreviewMetadata(entries) {
   return list;
 }
 
+function makeGuidePalette(groups) {
+  const palette = document.createElement("div");
+  palette.className = "guide-palette";
+
+  for (const { label, swatches } of groups) {
+    const group = document.createElement("section");
+    group.className = "guide-palette-group";
+    const heading = document.createElement("h3");
+    heading.textContent = label;
+    const list = document.createElement("ul");
+    for (const { name, hex, cmyk, lightText } of swatches) {
+      const swatch = document.createElement("li");
+      swatch.style.setProperty("--swatch", hex);
+      swatch.classList.toggle("guide-swatch-light-text", Boolean(lightText));
+      const title = document.createElement("strong");
+      title.textContent = name;
+      swatch.append(title);
+      const rgb = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16)).join(", ");
+      for (const value of [`HEX: ${hex}`, `RGB: ${rgb}`, `CMYK: (${cmyk})`]) {
+        const line = document.createElement("span");
+        line.textContent = value;
+        swatch.append(line);
+      }
+      list.append(swatch);
+    }
+    group.append(heading, list);
+    palette.append(group);
+  }
+  return palette;
+}
+
 function makeGuidePage(slide) {
   const page = document.createElement("article");
   page.className = "project-page reader-editorial case-guide";
@@ -217,8 +250,16 @@ function makeGuidePage(slide) {
     const caption = document.createElement("section");
     caption.className = "page-caption";
     const heading = document.createElement("h2");
-    heading.textContent = block.title;
+    if (block.statement) {
+      const [lead, ...words] = block.statement.split(" ");
+      const accent = document.createElement("span");
+      accent.textContent = lead;
+      heading.append(accent, " " + words.join(" "));
+    } else {
+      heading.textContent = block.title;
+    }
     caption.append(heading);
+    if (block.metadata) caption.append(makePreviewMetadata(block.metadata));
     for (const text of [block.copy ?? []].flat()) {
       const paragraph = document.createElement("p");
       paragraph.className = "editorial-copy";
@@ -245,11 +286,38 @@ function makeGuidePage(slide) {
       figures.querySelector("figure").classList.add("reader-art");
       figures.querySelector("img").classList.add("page-image");
     }
+    if (slide.layout === "persona") {
+      const traits = grid.querySelector(".page-caption ul");
+      traits.className = "guide-persona-traits";
+      figures.prepend(traits);
+    }
+    if (slide.layout === "stationery") {
+      const arrangement = document.createElement("div");
+      arrangement.className = "guide-stationery-arrangement";
+      arrangement.append(...figures.children);
+      figures.append(arrangement);
+    }
     grid.append(figures);
   }
+  if (slide.inset) {
+    const inset = document.createElement("img");
+    inset.className = "editorial-image guide-opening-inset";
+    inset.alt = slide.inset.alt;
+    inset.draggable = false;
+    setArtwork(inset, slide.inset.source);
+    grid.append(inset);
+  }
+  if (slide.palette) grid.append(makeGuidePalette(slide.palette));
   if (slide.credit) {
     const credit = document.createElement("cite");
-    credit.textContent = slide.credit;
+    if (slide.creditUrl) {
+      const link = document.createElement("a");
+      link.href = slide.creditUrl;
+      link.textContent = slide.credit;
+      credit.append(link);
+    } else {
+      credit.textContent = slide.credit;
+    }
     grid.append(credit);
   }
   const number = document.createElement("span");

@@ -388,7 +388,7 @@ body :focus-visible { outline-color: currentColor; }
 .index-heading { grid-column: 1 / span 4; }
 .index-heading h1 {
   margin: 0;
-  font: 200 clamp(3rem, 6.1vw, 7.5rem)/1 var(--results);
+  font: 200 clamp(3rem, calc(6.1vw * var(--type-scale)), 7.5rem)/1 var(--results);
   letter-spacing: -.012em;
   text-transform: uppercase;
   transform-origin: left center;
@@ -505,8 +505,8 @@ body :focus-visible { outline-color: currentColor; }
 }
 .editorial-overview {
   --editorial-gap: clamp(24px, calc(5 * var(--reader-vh, 1dvh)), 48px);
-  --case-title-size: clamp(2rem, min(7cqi, calc(6 * var(--reader-vh, 1dvh))), 4.25rem);
-  --case-detail-title-size: clamp(1.75rem, min(5.5cqi, calc(5 * var(--reader-vh, 1dvh))), 3.25rem);
+  --case-title-size: clamp(2rem, calc(min(7cqi, 6 * var(--reader-vh, 1dvh)) * var(--type-scale)), 4.25rem);
+  --case-detail-title-size: clamp(1.75rem, calc(min(5.5cqi, 5 * var(--reader-vh, 1dvh)) * var(--type-scale)), 3.25rem);
   position: absolute;
   inset: 0;
   display: flex;

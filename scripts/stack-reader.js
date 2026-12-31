@@ -206,10 +206,10 @@ async function playStackBoundary(entry, direction) {
     returning: !forward, duration: paperStackDuration
   });
   const shade = outgoing.animate([
-    { "--stack-art-light": 1, offset: 0, easing: "ease-in" },
-    { "--stack-art-light": .724, offset: .49, easing: "ease-out" },
-    { "--stack-art-light": .796, offset: .73 },
-    { "--stack-art-light": 1, offset: 1 }
+    { "--stack-sheet-light": 1, offset: 0, easing: "ease-in" },
+    { "--stack-sheet-light": .724, offset: .49, easing: "ease-out" },
+    { "--stack-sheet-light": .796, offset: .73 },
+    { "--stack-sheet-light": 1, offset: 1 }
   ], { duration: paperStackDuration, direction: forward ? "normal" : "reverse", fill: "both" });
 
   const playback = { animation, shade, pin };

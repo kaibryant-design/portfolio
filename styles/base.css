@@ -2,6 +2,8 @@
 
 :root {
   color-scheme: dark;
+  --type-scale: 1;
+  font-size: calc(100% * var(--type-scale));
   --desk: #1c1b18;
   --paper: #f4ecdc;
   --quiet: #c5b9a6;
@@ -9,6 +11,11 @@
   --serif: "Instrument Serif", Georgia, serif;
   --sans: "Instrument Sans", "Helvetica Neue", sans-serif;
   --side: clamp(1rem, 4vw, 4.5rem);
+}
+
+/* Adjust this multiplier for 4K browser viewports, including 2× displays. */
+@media (min-width: 3840px), (min-width: 1920px) and (min-resolution: 2dppx) {
+  :root { --type-scale: 1.10; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -44,7 +51,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffd3a2; outline-offs
 }
 .wordmark {
   justify-self: start;
-  font: 400 clamp(2.2rem, 4vw, 3.25rem)/1 var(--serif);
+  font: 400 clamp(2.2rem, calc(4vw * var(--type-scale)), 3.25rem)/1 var(--serif);
   letter-spacing: -.055em;
 }
 .navigation { display: flex; align-items: center; gap: clamp(.7rem, 3.1vw, 2.65rem); }
@@ -83,7 +90,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffd3a2; outline-offs
 }
 .page-caption h2 {
   margin: 0 0 .15em;
-  font: 400 clamp(2.1rem, 6.5vw, 3.8rem)/.95 var(--serif);
+  font: 400 clamp(2.1rem, calc(6.5vw * var(--type-scale)), 3.8rem)/.95 var(--serif);
   letter-spacing: -.035em;
 }
 .case-link {
