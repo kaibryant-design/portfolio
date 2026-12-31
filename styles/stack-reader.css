@@ -143,7 +143,7 @@ body[data-view="reader-stack"] {
     grid-template-rows: auto auto;
     align-content: start;
     row-gap: 18px;
-    padding-bottom: max(40px, var(--reader-bottom));
+    padding-bottom: max(96px, var(--reader-bottom));
   }
   /* Let story content size the sheet between chapter transitions. */
   .stack-reader-spread:not(.stack-reader-hold):has(> :is(.case-intro, .case-approach):not(.case-collection, .case-story)),
