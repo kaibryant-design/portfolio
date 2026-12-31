@@ -135,6 +135,41 @@ body[data-view="reader-stack"] {
     justify-content: flex-start;
     row-gap: 72px;
   }
+  .stack-reader .case-preview:not(.case-story) > .editorial-overview {
+    justify-content: flex-start;
+    row-gap: 18px;
+  }
+  :is(.case-intro, .case-approach):not(.case-collection, .case-story) > .editorial-overview {
+    grid-template-rows: auto auto;
+    align-content: start;
+    row-gap: 18px;
+    padding-bottom: max(40px, var(--reader-bottom));
+  }
+  /* Let story content size the sheet between chapter transitions. */
+  .stack-reader-spread:not(.stack-reader-hold):has(> :is(.case-intro, .case-approach):not(.case-collection, .case-story)),
+  .stack-reader .stack-reader-spread:not(.stack-reader-hold) > :is(.case-intro, .case-approach):not(.case-collection, .case-story) > .editorial-overview {
+    min-height: auto;
+  }
+  :is(.case-intro, .case-approach):not(.case-collection, .case-story) .page-caption {
+    grid-area: 1 / 1 / auto / -1;
+    align-self: start;
+  }
+  :is(.case-intro, .case-approach):not(.case-collection, .case-story) .editorial-overview > :is(.case-figures, .case-footer) {
+    grid-row: 2;
+    align-self: start;
+  }
+  .case-intro:not(.case-collection, .case-story) .case-footer .case-figures {
+    grid-column: 1 / span 8;
+  }
+  :is(.case-intro, .case-approach):not(.case-collection, .case-story) .editorial-overview > .case-figures {
+    container-type: normal;
+  }
+  .case-intro.case-paired-images:not(.case-story) figure {
+    width: min(100%, calc(70 * var(--reader-vh)));
+  }
+  .case-approach.case-caption-above-image:not(.case-story) .case-figures img {
+    max-height: none;
+  }
   .stack-reader-single .case-collection .editorial-overview {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
