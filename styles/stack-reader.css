@@ -224,11 +224,15 @@ body[data-view="reader-stack"] {
     width: calc(100% * 7 / 12 * 1.25);
   }
   .stack-reader-single .case-collection .editorial-overview {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 32rem);
     grid-template-rows: auto auto;
     align-content: center;
+    justify-content: center;
+    padding-block: max(78px, var(--reader-top), var(--reader-bottom));
+    padding-inline: max(var(--reader-left), var(--reader-right));
   }
   .stack-reader-single .case-collection .case-footer { grid-area: 2 / 1; }
+  .stack-reader-single .case-collection .case-figures { margin-inline: auto; }
 }
 
 /* SplitNow uses the collection's preview, image-led and paired spreads. */
