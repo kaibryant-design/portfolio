@@ -135,6 +135,17 @@ body[data-view="reader-stack"] {
     justify-content: flex-start;
     row-gap: 72px;
   }
+  .stack-reader .experience-row {
+    grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+    row-gap: 12px;
+    padding-block-start: 12px;
+  }
+  .stack-reader .experience-row:not(:last-child) { padding-block-end: 12px; }
+  .stack-reader .experience-row + .experience-row:has(> .experience-year) { margin-block-start: 12px; }
+  .stack-reader .experience-row + .experience-row::before { grid-column: 1 / -1; }
+  .stack-reader .experience-year { grid-column: 1 / -1; }
+  .stack-reader .experience-team { grid-column: 1; }
+  .stack-reader .experience-role { grid-column: 2; }
   .stack-reader .case-preview:not(.case-story) > .editorial-overview {
     justify-content: flex-start;
     row-gap: 48px;
