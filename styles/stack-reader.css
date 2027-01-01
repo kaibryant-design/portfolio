@@ -142,7 +142,6 @@ body[data-view="reader-stack"] {
   }
   .stack-reader .experience-row:not(:last-child) { padding-block-end: 12px; }
   .stack-reader .experience-row + .experience-row:has(> .experience-year) { margin-block-start: 12px; }
-  .stack-reader .experience-row + .experience-row::before { grid-column: 1 / -1; }
   .stack-reader .experience-year { grid-column: 1 / -1; }
   .stack-reader .experience-team { grid-column: 1; }
   .stack-reader .experience-role { grid-column: 2; }
