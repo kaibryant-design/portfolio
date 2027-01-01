@@ -146,7 +146,7 @@ body[data-view="reader-stack"] {
   :is(.case-intro, .case-approach):not(.case-collection, .case-story) > .editorial-overview {
     grid-template-rows: auto auto;
     align-content: start;
-    row-gap: 18px;
+    row-gap: 16px;
     padding-bottom: max(96px, var(--reader-bottom));
   }
   /* Let story content size the sheet between chapter transitions. */
@@ -157,6 +157,9 @@ body[data-view="reader-stack"] {
   :is(.case-intro, .case-approach):not(.case-collection, .case-story) .page-caption {
     grid-area: 1 / 1 / auto / -1;
     align-self: start;
+  }
+  :is(.case-intro, .case-approach):not(.case-collection, .case-story) .page-caption h2 + .editorial-copy {
+    margin-block-start: 24px;
   }
   :is(.case-intro, .case-approach):not(.case-collection, .case-story) .editorial-overview > :is(.case-figures, .case-footer) {
     grid-row: 2;
@@ -193,7 +196,7 @@ body[data-view="reader-stack"] {
   }
   .case-intro.case-caption-above-image .case-footer .case-figures {
     grid-column: 1 / -1;
-    justify-self: end;
+    justify-self: start;
     width: min(100%, calc(34 * var(--reader-vh)));
   }
   .case-intro.case-caption-above-image .case-footer img {
@@ -215,7 +218,10 @@ body[data-view="reader-stack"] {
     padding-bottom: max(40px, var(--reader-bottom));
   }
   [data-chapter="muse"] .case-approach .editorial-overview > .case-figures {
+    grid-column: 1 / -1;
     align-self: end;
+    justify-self: end;
+    width: calc(100% * 7 / 12 * 1.25);
   }
   .stack-reader-single .case-collection .editorial-overview {
     grid-template-columns: minmax(0, 1fr);
