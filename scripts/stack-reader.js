@@ -371,6 +371,7 @@ function renderStackReader(project, sheetIndex, { focus, restoreStudioOrigin, en
   const elements = chapters.map(({ id, sheets }, chapterIndex) => {
     const chapter = document.createElement("section");
     chapter.className = "stack-reader-chapter";
+    if (id) chapter.dataset.chapter = id;
     const fullWidth = Boolean(sheets[0].sheet.fullWidth);
     chapter.setAttribute("aria-label", fullWidth ? sheets[0].sheet.title :
       project.caseStudies?.find(study => study.approach.studioTerritory === id)?.intro.title ?? project.title);

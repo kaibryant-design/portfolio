@@ -204,6 +204,20 @@ body[data-view="reader-stack"] {
   .case-approach.case-caption-above-image:not(.case-story) .case-figures img {
     max-height: none;
   }
+  [data-chapter="muse"] :is(.case-preview, .case-approach) > .editorial-overview {
+    --story-min-height: var(--stack-viewport);
+    row-gap: 48px;
+    padding-bottom: max(40px, var(--reader-bottom));
+  }
+  [data-chapter="muse"] .case-preview-detail {
+    margin-block-start: auto;
+  }
+  [data-chapter="muse"] .case-approach > .editorial-overview {
+    grid-template-rows: auto 1fr;
+  }
+  [data-chapter="muse"] .case-approach .editorial-overview > .case-figures {
+    align-self: end;
+  }
   .stack-reader-single .case-collection .editorial-overview {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
