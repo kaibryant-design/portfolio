@@ -389,7 +389,6 @@ body[data-view="reader-stack"] {
   text-align: center;
 }
 .case-guide[data-layout="opening"] .page-caption h2 { font-size: var(--case-title-size); }
-.case-guide[data-layout="opening"],
 .case-guide[data-layout="statement"] {
   background: #961111;
   color: #f9f3f2;
@@ -399,7 +398,7 @@ body[data-view="reader-stack"] {
   max-width: 79%;
 }
 .case-guide[data-layout="statement"] .page-caption h2 {
-  font-size: calc(.7 * clamp(2.25rem, min(6vw, 11 * var(--reader-vh)) * var(--type-scale), 14rem));
+  font-size: calc(var(--statement-scale, 1) * .84 * clamp(2.25rem, min(6vw, 11 * var(--reader-vh)) * var(--type-scale), 14rem));
   text-wrap: wrap;
 }
 .case-guide[data-layout="statement"] .page-caption h2 span { color: #e2b56f; }
@@ -423,10 +422,10 @@ body[data-view="reader-stack"] {
 }
 .case-guide[data-layout="opening"] .guide-number {
   grid-row: -2;
+  color: var(--ink);
   z-index: 1;
 }
 @media (width > 660px) {
-  .case-guide[data-layout="opening"] .guide-number { color: var(--ink); }
   .case-guide[data-layout="opening"] .case-figures {
     position: absolute;
     grid-area: auto;
@@ -620,3 +619,35 @@ body[data-view="reader-stack"] {
     max-width: 44%;
   }
 }
+
+/* Synergy English uses the same reader grid with its own statement and outcome colours. */
+[data-guide="synergy-english"][data-layout="statement"] {
+  background: #ff794d;
+  color: #321d33;
+}
+[data-guide="synergy-english"][data-layout="statement"] .page-caption {
+  max-width: 80%;
+  --statement-scale: .62;
+}
+/* The heading sets the baseline interval for both text sizes on every line. */
+[data-guide="synergy-english"][data-layout="statement"] .page-caption h2 { line-height: 1.55; }
+[data-guide="synergy-english"][data-layout="statement"] .page-caption h2 span {
+  color: inherit;
+  font-size: calc(1em / var(--statement-scale));
+  line-height: 0;
+}
+[data-guide="synergy-english"][data-layout="statistic"] { background: #ede0ef; }
+[data-guide="synergy-english"][data-layout="statistic"] .page-caption h2 { color: #55315b; }
+[data-guide="synergy-english"] .guide-opening-inset {
+  display: grid;
+  place-items: center;
+  background: #deddd9;
+  color: #514e48;
+  font: 400 .625rem/1.3 ui-monospace, monospace;
+  text-transform: uppercase;
+}
+.case-guide:is([data-layout="comparison"], [data-layout="symbol-grid"], [data-layout="applications"]) .case-figures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+.case-guide[data-layout="applications"] .case-figures figure:first-child { grid-row: span 2; }

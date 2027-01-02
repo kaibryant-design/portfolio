@@ -158,19 +158,19 @@ const projects = [
         creditUrl: "https://www.drinkaware.co.uk/news/peer-pressure-to-drink-is-experienced-among-adults-of-all-ages"
       },
       {
-        chapter: "Brand foundations", layout: "values", title: "Brand foundations",
+        chapter: "Brand Foundations", layout: "values", title: "Brand Foundations",
         blocks: [
-          { title: "Brand mission", copy: "We make drinks that let people join in and still set their own pace." },
-          { title: "Brand vision", copy: "With JUST, nobody has to justify what’s in their hand to get along." },
-          { title: "Brand values", items: ["Transparency", "Dignity", "Intent"] },
-          { title: "Brand proposition", copy: [
+          { title: "Brand Mission", copy: "We make drinks that let people join in and still set their own pace." },
+          { title: "Brand Vision", copy: "With JUST, nobody has to justify what’s in their hand to get along." },
+          { title: "Brand Values", items: ["Transparency", "Dignity", "Intent"] },
+          { title: "Brand Proposition", copy: [
             "JUST is a functional drink for people who want to join the toast and still feel like themselves.",
             "Nothing hidden. Nothing more than they intend to feel."
           ] }
         ]
       },
       {
-        title: "Brand persona",
+        title: "Brand Persona",
         copy: "Someone aged 18 to 35 who’s comfortable in their own skin, quick with a joke and happy to laugh at their own imperfections.",
         items: ["Self-aware", "Easy-going", "Considerate", "Grounded", "Quick-witted", "Comfortably imperfect"],
         layout: "persona", visuals: [
@@ -181,7 +181,7 @@ const projects = [
         ]
       },
       {
-        chapter: "Visual identity", layout: "visual-concept", title: "Brand Visual Concept",
+        chapter: "Visual Identity", layout: "visual-concept", title: "Brand Visual Concept",
         copy: [
           "JUST gives people room to join the toast and drink at their own pace.",
           "Wood joinery gives that idea a visual form. Each piece keeps its shape while making room for another to fit. The JUST identity carries this through in the J mark, which can stand on its own or interlock with another."
@@ -191,14 +191,14 @@ const projects = [
         ]
       },
       {
-        title: "Logotype construction",
+        title: "Logotype Construction",
         copy: "The JUST logotype sits on a square grid. The main stroke spans four squares and defines one unit, or 1×. Each letter is four units tall, with a quarter unit between letters.",
         visuals: [
           { source: projectArtwork("just", "logotype-construction"), alt: "JUST logotype construction grid" }
         ]
       },
       {
-        title: "Logomark construction",
+        title: "Logomark Construction",
         copy: "The J is nine grid squares wide and sixteen high. Its top bar and stem are each four squares thick. The rounded base and angled inner cut follow the same grid.",
         visuals: [
           { source: projectArtwork("just", "logomark-construction"), alt: "J logomark construction grid" }
@@ -212,7 +212,7 @@ const projects = [
         ]
       },
       {
-        chapter: "Applications", title: "Primary and secondary colours",
+        chapter: "Applications", title: "Primary and Secondary Colours",
         copy: "JUST Red is the signature colour. JUST Blush brings warmth to the background, while JUST Ink gives the type its contrast. Gold, white and black complete the palette.",
         layout: "palette",
         palette: [
@@ -229,7 +229,7 @@ const projects = [
         ]
       },
       {
-        title: "Visual design applications",
+        title: "Visual Design Applications",
         copy: "A 12 × 12 modular grid guides the placement of the logo, text and contact details. It keeps margins and alignment consistent from a business card to a letterhead.",
         layout: "stationery", visuals: [
           { source: projectArtwork("just", "business-card-front"), alt: "Red business card front with the JUST wordmark" },
@@ -238,7 +238,7 @@ const projects = [
         ]
       },
       {
-        title: "Bottle design and application",
+        title: "Bottle Design and Application",
         copy: "The bottle takes its silhouette from the J. A slot at the base holds the cap while you drink, so it stays with the bottle.",
         layout: "bottle", visuals: [
           { source: projectArtwork("just", "bottle-02"), alt: "JUST bottle design view 2" },
@@ -248,7 +248,7 @@ const projects = [
         ]
       },
       {
-        title: "Interlocking J pattern",
+        title: "Interlocking J Pattern",
         copy: "The hook of one J fits into the next. Repeated in JUST Red and JUST Gold, the marks form a continuous band around the four-pack.",
         visuals: [
           { source: projectArtwork("just", "bottle-package"), alt: "JUST four-pack with the interlocking J pattern" }
@@ -262,11 +262,71 @@ const projects = [
       position: "50% 50%", width: 1000, height: 1000,
       alt: "A Synergy English tote with illustrated stickers against an orange backdrop"
     },
-    alt: "Barocci’s Annunciation in a softly lit interior",
-    summary: "A study in using light and negative space to guide the eye through a layered composition. The crop lets the dark room take up space so that the movement between the figures can emerge gradually.",
-    note: "The light falls across the figures unevenly. Leaving some of the dark room in the crop keeps that contrast visible and gives the eye time to move through the scene.",
-    credit: "Federico Barocci, The Annunciation · Europeana and the National Gallery of Denmark",
-    source: "https://unsplash.com/photos/WEV7wiaZ3m4"
+    overview: {
+      title: "Synergy English",
+      copy: "Synergy English is a school in Myanmar where children practise English through play, group activities and conversation. When the school entered a new market in 2025, its founders wanted new families to see that playful approach from the start. That became the brief for the brand refresh.",
+      metadata: [
+        { label: "Brand", value: "An English school for young learners in Myanmar" },
+        { label: "My role", value: "Brand design, UX/UI and front-end development" },
+        { label: "Work featured", value: "Re-branding · Visual Identity · Landing Page · UIUX" }
+      ]
+    },
+    guide: [
+      { layout: "opening", inset: { placeholder: "Sticker detail" } },
+      { layout: "statement", title: "Introducing the School to New Families", highlights: ["Synergy English", "a new market", "2025"] },
+      {
+        title: "Why Rebrand?", layout: "comparison",
+        copy: [
+          "Two teachers started Synergy English during the pandemic so children in Myanmar could keep learning from home.",
+          "In 2025, the school began reaching families in a new market. The founders wanted the new identity to show parents what lessons were like, from practising conversation to working on group projects."
+        ],
+        visuals: ["Original identity", "Refreshed identity"]
+      },
+      {
+        chapter: "Visual Identity", title: "Brand Visual Concept",
+        copy: [
+          "The founders wanted children to feel comfortable speaking English with each other. In group activities, they practise listening and taking turns. Teachers also plan short programmes around interests such as art and design.",
+          "We used illustrations to bring that creative side of the school into the identity. The symbols form the logo and also work as stickers children can arrange themselves."
+        ],
+        visuals: ["Complete identity with illustrated symbols"]
+      },
+      {
+        title: "The Symbols Behind the Logo", layout: "symbol-grid",
+        copy: "The logo brings together four symbols inspired by the founders’ stories. These studies show each symbol on its own.",
+        visuals: ["First symbol study", "Second symbol study", "Third symbol study", "Fourth symbol study"]
+      },
+      {
+        title: "Logotype and Logomark Construction", layout: "comparison",
+        copy: "The two grids show how we spaced the letters in the school’s name and aligned the shapes in its symbol.",
+        visuals: ["Logotype construction grid", "Logomark construction grid"]
+      },
+      {
+        title: "The Identity in Use", layout: "applications",
+        copy: "We used the same illustrations on the student artwork, sticker sheet and tote.",
+        visuals: ["Student campaign artwork", "Sticker sheet", "Illustrated tote"]
+      },
+      {
+        chapter: "Website and Operations", title: "A Clearer Course Website",
+        copy: "Parents often messaged the teachers with the same questions about courses. We brought the course information together on a website so families could explore their options before getting in touch.",
+        link: { label: "Visit the School Website", href: "https://synergyenglish.github.io/site/" },
+        visuals: ["Course website on desktop"]
+      },
+      {
+        title: "Mobile and Myanmar Language Support", layout: "comparison",
+        copy: "Parents can browse courses on their phones and read the details in Burmese.",
+        visuals: ["Course page on mobile", "Myanmar-language course view"]
+      },
+      {
+        title: "How the Teachers Run the School",
+        copy: "We moved student records and social media plans into one shared Notion workspace. In workshops, both teachers learned to update it themselves.",
+        visuals: ["Student records in the shared Notion workspace"]
+      },
+      {
+        chapter: "Outcomes", layout: "statistic", title: "2×",
+        copy: ["Page interactions doubled after the refresh.", "The school also reported an increase of over 35% in organic messaging and engagement with returning customers."],
+        credit: "Original Synergy English case study", creditUrl: "https://synergyenglish-portfolio.framer.website/"
+      }
+    ]
   },
   {
     id: "coast", folder: "splitnow", title: "SplitNow - UXUI/Interaction Design", image: "assets/placeholders/monet.webp", position: "49% 45%",

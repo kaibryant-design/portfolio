@@ -82,7 +82,7 @@ function makeReaderSheets(project) {
       visuals: [{ source: projectArtwork(project.folder, "cover"), alt: project.cover.alt, image: project.image }]
     } : {}),
     ...(slide.layout === "statement" ? { statement: project.overview.copy } : {}),
-    ...slide, kind: "guide", fullWidth: true, number: index + 1
+    ...slide, guide: project.folder, kind: "guide", fullWidth: true, number: index + 1
   }));
   if (project.spreads) return makeStorySheets(project);
   const { folder } = project;
@@ -240,6 +240,7 @@ function makeGuidePalette(groups) {
 function makeGuidePage(slide) {
   const page = document.createElement("article");
   page.className = "project-page reader-editorial case-guide";
+  page.dataset.guide = slide.guide;
   page.dataset.layout = slide.layout || "standard";
   page.setAttribute("aria-label", slide.title);
   const grid = document.createElement("div");
@@ -251,10 +252,17 @@ function makeGuidePage(slide) {
     caption.className = "page-caption";
     const heading = document.createElement("h2");
     if (block.statement) {
-      const [lead, ...words] = block.statement.split(" ");
-      const accent = document.createElement("span");
-      accent.textContent = lead;
-      heading.append(accent, " " + words.join(" "));
+      const highlights = block.highlights ?? [block.statement.split(" ")[0]];
+      let remaining = block.statement;
+      for (const phrase of highlights) {
+        const start = remaining.indexOf(phrase);
+        if (start < 0) continue;
+        const accent = document.createElement("span");
+        accent.textContent = phrase;
+        heading.append(remaining.slice(0, start), accent);
+        remaining = remaining.slice(start + phrase.length);
+      }
+      heading.append(remaining);
     } else {
       heading.textContent = block.title;
     }
@@ -265,6 +273,13 @@ function makeGuidePage(slide) {
       paragraph.className = "editorial-copy";
       paragraph.textContent = text;
       caption.append(paragraph);
+    }
+    if (block.link) {
+      const link = document.createElement("a");
+      link.className = "case-link";
+      link.href = block.link.href;
+      link.textContent = block.link.label;
+      caption.append(link);
     }
     if (block.items) {
       const list = document.createElement("ul");
@@ -300,11 +315,15 @@ function makeGuidePage(slide) {
     grid.append(figures);
   }
   if (slide.inset) {
-    const inset = document.createElement("img");
+    const inset = document.createElement(slide.inset.placeholder ? "div" : "img");
     inset.className = "editorial-image guide-opening-inset";
-    inset.alt = slide.inset.alt;
-    inset.draggable = false;
-    setArtwork(inset, slide.inset.source);
+    if (slide.inset.placeholder) {
+      inset.textContent = slide.inset.placeholder;
+    } else {
+      inset.alt = slide.inset.alt;
+      inset.draggable = false;
+      setArtwork(inset, slide.inset.source);
+    }
     grid.append(inset);
   }
   if (slide.palette) grid.append(makeGuidePalette(slide.palette));
