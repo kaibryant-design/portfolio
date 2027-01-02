@@ -328,11 +328,15 @@ body :focus-visible { outline-color: currentColor; }
   }
 }
 .scan-piece--projects {
-  --outline: 6.57% 0.00%, 98.95% 2.63%, 96.90% 49.67%, 95.01% 49.71%,
+  --project-sheet-edge: 6.57% 0.00%, 98.95% 2.63%, 96.90% 49.67%, 95.01% 49.71%,
     95.75% 39.88%, 57.04% 38.17%, 52.73% 95.63%, 91.28% 97.25%,
-    92.70% 77.86%, 95.69% 77.82%, 95.69% 100%, 0.00% 100%,
-    0.26% 91.99%, 35.50% 91.13%, 33.72% 50.48%, 3.10% 51.45%,
-    6.57% 0.00%;
+    92.70% 77.86%, 95.69% 77.82%, 95.69% 100%, 0.00% 100%;
+  --outline: var(--project-sheet-edge),
+    0.26% 91.99%, 35.50% 91.13%, 33.72% 50.48%, 3.10% 51.45%;
+}
+.scan-piece--projects .scan-shade {
+  /* The scan's alpha trims the outer edge of the sheet and address card. */
+  clip-path: polygon(var(--project-sheet-edge), 0% 51.45%, 3.10% 51.45%);
 }
 .scan-piece--address {
   --outline: 0.11% 51.57%, 33.72% 50.48%, 35.50% 91.13%, 2.21% 91.99%,
