@@ -670,7 +670,27 @@ body[data-view="reader-stack"] {
   }
 }
 [data-guide="synergy-english"][data-layout="statistic"] { background: #ede0ef; }
-[data-guide="synergy-english"][data-layout="statistic"] .page-caption h2 { color: #55315b; }
+[data-chapter="Organic Engagement"] [data-guide="synergy-english"][data-layout="statistic"] { background: #f8e8df; }
+.stack-reader [data-guide="synergy-english"][data-layout="statistic"] > .editorial-overview {
+  grid-template-rows: auto 1fr auto;
+}
+[data-guide="synergy-english"][data-layout="statistic"] .page-caption { grid-row: 1; }
+[data-guide="synergy-english"][data-layout="statistic"] .page-caption h2 {
+  color: #55315b;
+  font-size: min(calc(30vw * var(--type-scale)), 12rem);
+}
+[data-guide="synergy-english"][data-layout="statistic"] .case-figures {
+  grid-area: 2 / 1 / 3 / -1;
+  place-self: end start;
+  width: min(44%, calc(29 * var(--reader-vh)));
+  min-height: 0;
+}
+[data-guide="synergy-english"][data-layout="statistic"] .case-figures figure { aspect-ratio: 4 / 3; }
+[data-guide="synergy-english"][data-layout="statistic"] cite {
+  grid-area: 3 / 3 / 4 / -1;
+  align-self: end;
+}
+[data-guide="synergy-english"][data-layout="statistic"] .guide-number { grid-area: 3 / 1; }
 [data-guide="synergy-english"] .guide-opening-inset {
   display: grid;
   place-items: center;

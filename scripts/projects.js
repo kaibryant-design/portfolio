@@ -323,7 +323,14 @@ const projects = [
       },
       {
         chapter: "Outcomes", layout: "statistic", title: "2×",
-        copy: ["Page interactions doubled after the refresh.", "The school also reported an increase of over 35% in organic messaging and engagement with returning customers."],
+        copy: "Page interactions doubled after the refresh.",
+        visuals: ["Page interaction results"],
+        credit: "Original Synergy English case study", creditUrl: "https://synergyenglish-portfolio.framer.website/"
+      },
+      {
+        chapter: "Organic Engagement", layout: "statistic", title: "35%+",
+        copy: "The school also reported an increase of over 35% in organic messaging and engagement with returning customers.",
+        visuals: ["Organic engagement results"],
         credit: "Original Synergy English case study", creditUrl: "https://synergyenglish-portfolio.framer.website/"
       }
     ]
