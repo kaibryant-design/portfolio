@@ -61,7 +61,10 @@ function makeStorySheets(project) {
       const art = { chapter, kind: "art", title: visual, placeholder: visual, source };
       const intro = { ...page, ...content, caseLayout: "preview", previewInset: details?.length ? source : null,
         insetLabel: details?.[0] };
-      if (index === 0 && narrow.matches) return [makeProjectCover(project), intro];
+      if (index === 0 && narrow.matches) {
+        const cover = makeProjectCover(project);
+        return [cover, { ...intro, layout: "metadata", previewInset: cover.source, insetAlt: cover.alt }];
+      }
       return narrow.matches ? [intro, art] : [art, intro];
     }
     if (layout === "research") {
@@ -91,7 +94,7 @@ function makeGuideSheets(project) {
       page.metadata = project.overview.metadata;
       if (mobile) {
         page.layout = "metadata";
-        delete page.inset;
+        if (!page.inset?.source) page.inset = { source: cover.source, alt: cover.alt };
       } else {
         page.visuals = [{ source: cover.source, alt: cover.alt, image: cover.image }];
       }
@@ -437,7 +440,7 @@ function makePage(project) {
           const detail = document.createElement("div");
           detail.className = "case-preview-detail";
           const inset = document.createElement("img");
-          inset.alt = project.insetLabel ?? `${project.title} email detail`;
+          inset.alt = project.insetAlt ?? project.insetLabel ?? `${project.title} email detail`;
           if (project.insetLabel) detail.dataset.placeholder = project.insetLabel;
           inset.draggable = false;
           detail.append(inset);
