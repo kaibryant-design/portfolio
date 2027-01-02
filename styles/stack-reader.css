@@ -99,7 +99,9 @@ body[data-view="reader-stack"] {
   inherits: true;
   initial-value: 1;
 }
-.stack-reader-locked .stack-reader-hold::after {
+/* Entry wrappers keep their runway while the held spread is shaded. */
+.stack-reader-locked .stack-reader-hold:not(.stack-reader-entry)::after,
+.stack-reader-locked .stack-reader-entry.stack-reader-hold > .stack-reader-spread::after {
   content: "";
   position: absolute;
   inset: 0;
