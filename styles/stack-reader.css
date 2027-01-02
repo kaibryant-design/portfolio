@@ -388,7 +388,8 @@ body[data-view="reader-stack"] {
   color: #514e48;
   text-align: center;
 }
-.case-guide[data-layout="opening"] .page-caption h2 { font-size: var(--case-title-size); }
+.case-guide:is([data-layout="opening"], [data-layout="metadata"]) .page-caption h2 { font-size: var(--case-title-size); }
+.case-guide[data-layout="metadata"],
 .case-guide[data-layout="statement"] {
   background: #961111;
   color: #f9f3f2;
@@ -508,11 +509,9 @@ body[data-view="reader-stack"] {
     max-width: 100%;
   }
   .case-guide[data-layout] .case-figures { grid-area: 2 / 1 / 3 / -1; min-height: calc(36 * var(--reader-vh)); }
-  .stack-reader .case-guide[data-layout="opening"] > .editorial-overview {
-    grid-template-rows: auto auto 1fr auto;
-  }
-  .case-guide[data-layout="opening"] .case-figures { grid-row: 3; }
   .case-guide .guide-number, .case-guide[data-layout="values"] .guide-number { grid-row: -2; }
+  .stack-reader .case-guide[data-layout="metadata"] > .editorial-overview { grid-template-rows: auto 1fr; }
+  .case-guide[data-layout="metadata"] .guide-number { align-self: end; }
   .stack-reader .case-guide[data-layout="values"] .editorial-overview { grid-template-rows: repeat(4, 1fr) auto; }
   .case-guide[data-layout="statistic"] .page-caption { grid-row: 1 / 3; }
   .case-guide[data-layout="statistic"] .page-caption h2 { font-size: 42vw; }
@@ -621,7 +620,7 @@ body[data-view="reader-stack"] {
 }
 
 /* Synergy English uses the same reader grid with its own statement and outcome colours. */
-[data-guide="synergy-english"][data-layout="statement"] {
+[data-guide="synergy-english"]:is([data-layout="statement"], [data-layout="metadata"]) {
   background: #ff794d;
   color: #321d33;
 }

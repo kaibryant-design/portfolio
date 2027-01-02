@@ -34,9 +34,10 @@ function readerRouteIndex(page, previewId, previewImage) {
     const kind = previewImage ? "art" : "editorial";
     return readerSheets.findIndex(sheet => sheet.previewId === previewId && sheet.kind === kind);
   }
+  if (!page) return 0;
   // Numbered links refer to the original sheets, so bookmarks still open the same case studies.
-  const numberedSheets = readerSheets.filter(sheet => !sheet.previewId);
-  const sheet = numberedSheets[Math.max(0, Math.min(numberedSheets.length - 1, Number(page ?? 1) - 1))];
+  const numberedSheets = readerSheets.filter(sheet => !sheet.previewId && !sheet.unnumbered);
+  const sheet = numberedSheets[Math.max(0, Math.min(numberedSheets.length - 1, Number(page) - 1))];
   return readerSheets.indexOf(sheet);
 }
 
@@ -44,6 +45,10 @@ function numberFigures(figures, folder, slot) {
   return figures?.map((figure, index) => ({
     ...figure, source: figure.source ?? projectArtwork(folder, `${slot}-${String(index + 1).padStart(2, "0")}`)
   }));
+}
+
+function makeProjectCover(project) {
+  return { ...project, ...project.cover, kind: "art", source: projectArtwork(project.folder, "cover") };
 }
 
 function makeStorySheets(project) {
@@ -56,6 +61,7 @@ function makeStorySheets(project) {
       const art = { chapter, kind: "art", title: visual, placeholder: visual, source };
       const intro = { ...page, ...content, caseLayout: "preview", previewInset: details?.length ? source : null,
         insetLabel: details?.[0] };
+      if (index === 0 && narrow.matches) return [makeProjectCover(project), intro];
       return narrow.matches ? [intro, art] : [art, intro];
     }
     if (layout === "research") {
@@ -74,16 +80,29 @@ function makeStorySheets(project) {
   });
 }
 
+function makeGuideSheets(project) {
+  const mobile = narrow.matches;
+  const cover = makeProjectCover(project);
+  const slides = project.guide.map((slide, index) => {
+    const page = { ...slide, guide: project.folder, kind: "guide", fullWidth: true, number: index + 1 };
+    if (slide.layout === "statement") page.statement = slide.statement ?? project.overview.copy;
+    if (slide.layout === "opening") {
+      page.title = project.overview.title;
+      page.metadata = project.overview.metadata;
+      if (mobile) {
+        page.layout = "metadata";
+        delete page.inset;
+      } else {
+        page.visuals = [{ source: cover.source, alt: cover.alt, image: cover.image }];
+      }
+    }
+    return page;
+  });
+  return mobile ? [{ ...cover, unnumbered: true }, ...slides] : slides;
+}
+
 function makeReaderSheets(project) {
-  if (project.guide) return project.guide.map((slide, index) => ({
-    ...(slide.layout === "opening" ? {
-      title: project.overview.title,
-      metadata: project.overview.metadata,
-      visuals: [{ source: projectArtwork(project.folder, "cover"), alt: project.cover.alt, image: project.image }]
-    } : {}),
-    ...(slide.layout === "statement" ? { statement: project.overview.copy } : {}),
-    ...slide, guide: project.folder, kind: "guide", fullWidth: true, number: index + 1
-  }));
+  if (project.guide) return makeGuideSheets(project);
   if (project.spreads) return makeStorySheets(project);
   const { folder } = project;
   const [x] = project.position.split(" ");
@@ -128,7 +147,7 @@ function makeReaderSheets(project) {
     });
   }
   return [
-    { ...project, ...project.cover, kind: "art", source: projectArtwork(folder, "cover") },
+    makeProjectCover(project),
     { kind: "editorial", title: project.title, copy: project.summary,
       detailSource: projectArtwork(folder, "overview"), detailImage: project.image,
       detailPosition: `${x} 66%`, readStory: true, ...project.overview },
