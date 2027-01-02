@@ -389,6 +389,7 @@ body[data-view="reader-stack"] {
   text-align: center;
 }
 .case-guide[data-layout="opening"] .page-caption h2 { font-size: var(--case-title-size); }
+.case-guide[data-layout="opening"],
 .case-guide[data-layout="statement"] {
   background: #961111;
   color: #f9f3f2;
@@ -422,10 +423,10 @@ body[data-view="reader-stack"] {
 }
 .case-guide[data-layout="opening"] .guide-number {
   grid-row: -2;
-  color: var(--ink);
   z-index: 1;
 }
 @media (width > 660px) {
+  .case-guide[data-layout="opening"] .guide-number { color: var(--ink); }
   .case-guide[data-layout="opening"] .case-figures {
     position: absolute;
     grid-area: auto;
