@@ -657,6 +657,18 @@ body[data-view="reader-stack"] {
   font-size: calc(1em / var(--statement-scale));
   line-height: 0;
 }
+@media (max-width: 660px) {
+  [data-guide="synergy-english"][data-layout="statement"] .page-caption {
+    max-width: 100%;
+    --statement-scale: 1;
+  }
+  [data-guide="synergy-english"][data-layout="statement"] .page-caption h2 {
+    line-height: 1.36;
+  }
+  [data-guide="synergy-english"][data-layout="statement"] .page-caption h2 span {
+    font-size: 1.35em;
+  }
+}
 [data-guide="synergy-english"][data-layout="statistic"] { background: #ede0ef; }
 [data-guide="synergy-english"][data-layout="statistic"] .page-caption h2 { color: #55315b; }
 [data-guide="synergy-english"] .guide-opening-inset {
